@@ -9,6 +9,7 @@
 import { useEffect } from 'react';
 import { Route, Routes, useBlocker, useLocation } from 'react-router-dom';
 import Header from './components/Header.tsx';
+import AuthTopBar from './components/auth/AuthTopBar.tsx';
 import { useAuthStore } from './hooks/useAuthStore.ts';
 import { useDesignStore } from './hooks/useDesignStore.ts';
 import { useShowLanding } from './hooks/useShowLanding.ts';
@@ -25,8 +26,11 @@ export default function AppRoutes() {
   const discardDesign = useDesignStore((state) => state.reset);
   const { pathname } = useLocation();
   const showLanding = useShowLanding();
-  // The landing page has its own top bar, so the old Header is hidden only while it shows.
-  const hideHeader = pathname === '/' && showLanding;
+  // The landing, login and register pages have their own top bar, so the old Header is
+  // hidden only while the visitor is logged out and there is no session error to show.
+  const isAuthPage = pathname === '/login' || pathname === '/register';
+  const hasOwnTopBar = pathname === '/' || isAuthPage;
+  const hideHeader = hasOwnTopBar && showLanding;
   const blocker = useBlocker(({ nextLocation, historyAction }) => {
     const navigationState: unknown = nextLocation.state;
     // History entries retain state, but consent only applies to the original Load navigation.
@@ -70,6 +74,7 @@ export default function AppRoutes() {
   return (
     <>
       {!hideHeader && <Header />}
+      {hideHeader && isAuthPage && <AuthTopBar />}
       <Routes>
         <Route path='/' element={<HomeRoute />} />
         <Route path='/register' element={<RegisterPage />} />
