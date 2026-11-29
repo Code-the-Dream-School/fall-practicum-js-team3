@@ -89,14 +89,19 @@ test.describe('My Projects page states (browser, mock backend)', () => {
     await expect(page.getByRole('alert')).toBeHidden();
   });
 
-  test('an expired session shows a message with a Sign in again link', async ({ page }) => {
+  test('an expired session redirects to login', async ({ page }) => {
     await registerAndSignIn(page);
-    await fakeProjectsAnswer(page, 401, { error: { code: 'UNAUTHORIZED', message: 'Session expired' } });
-    await openMyProjects(page);
 
-    await expect(page.getByText('Your session has expired.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/login');
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
+    await fakeProjectsAnswer(page, 401, {
+      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
+    });
+
+    await page.getByRole('link', { name: 'My Projects' }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByRole('heading', { name: 'Welcome back' }),
+    ).toBeVisible();
   });
 });
 

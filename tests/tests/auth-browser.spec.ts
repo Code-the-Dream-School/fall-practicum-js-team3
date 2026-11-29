@@ -131,6 +131,27 @@ test.describe('Login and logout (browser, mock backend)', () => {
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.getByRole('heading', { name: 'My Projects' })).toBeVisible();
   });
+
+  test('returns a user to the protected page they originally requested after login', async ({
+    page,
+  }) => {
+    const email = uniqueEmail();
+
+    await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
+
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/projects');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await expect(page).toHaveURL(/\/login$/);
+
+    await signIn(page, email, TEST_PASSWORD);
+
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(
+      page.getByRole('heading', { name: 'My Projects' }),
+    ).toBeVisible();
+  });
 });
 
 test.describe('Form validation (browser, mock backend)', () => {

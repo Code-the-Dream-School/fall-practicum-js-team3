@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { restoreProjectsAnswer } from './browser-helpers';
 
 const PASSWORD = 'password123';
 
@@ -18,6 +19,8 @@ async function signIn(page: Page) {
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/$/);
+
+  return email;
 }
 
 test.describe('Saving projects (browser, MSW backend)', () => {
@@ -47,9 +50,48 @@ test.describe('Saving projects (browser, MSW backend)', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  // Verify 401 auth recovery preserves unsaved design
+  test('preserves unsaved design and returns to the editor after an expired session', async ({
+    page,
+  }) => {
+    const email = await signIn(page);
+
+    // Open a saved project and make an unsaved change.
+    await page.getByRole('link', { name: 'My Projects' }).click();
+    await page.getByRole('link', { name: 'Robot', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Robot', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Cube' }).click();
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+
+    // Force the save request to return 401.
+    await page.getByRole('button', { name: 'Save project' }).click();
+    await page.getByLabel('Project name').fill('SIMULATE_ERROR_401');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+    // The expired session sends the user to login instead of discarding the design.
+    await expect(page).toHaveURL(/\/login$/);
+
+    // Restore normal project responses before returning to the editor.
+    await restoreProjectsAnswer(page);
+
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    // The user returns to the project they were editing.
+    await expect(page).toHaveURL(/\/editor\/project_1$/);
+    await expect(
+      page.getByRole('heading', { name: 'Robot', exact: true }),
+    ).toBeVisible();
+
+    // The unsaved change survived the expired-session login flow.
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+  });
+
   const failures = [
     ['400', 'Some project details are invalid. Check the name and try again.'],
-    ['401', 'Your session has expired. Please log in again, then retry saving.'],
     ['404', 'This project could not be found. Your design is still here; try saving again.'],
     ['413', 'This design is too large to save. Remove some shapes and try again.'],
     ['500', 'The server could not save your project. Your design is still here; try again.'],
