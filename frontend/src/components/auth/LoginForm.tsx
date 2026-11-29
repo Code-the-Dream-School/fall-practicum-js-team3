@@ -27,9 +27,13 @@ interface LoginFormProps {
     search?: string
     hash?: string
   }
+  preserveUnsavedDesign?: boolean
 }
 
-export default function LoginForm({ from }: LoginFormProps) {
+export default function LoginForm({
+  from,
+  preserveUnsavedDesign,
+}: LoginFormProps) {
   const navigate = useNavigate()
   const login = useAuthStore((state) => state.login)
   const {
@@ -47,8 +51,9 @@ export default function LoginForm({ from }: LoginFormProps) {
         ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
         : '/'
 
-      navigate(destination)
-
+      navigate(destination, {
+        state: { preserveUnsavedDesign },
+      })
     } catch (err) {
       let message = 'Something went wrong. Please try again.'
       if (err instanceof ApiError && err.status === 401) {
@@ -71,7 +76,9 @@ export default function LoginForm({ from }: LoginFormProps) {
         type='email'
         autoComplete='email'
         error={errors.email}
-        registration={register('email', { required: 'Please enter your email.' })}
+        registration={register('email', {
+          required: 'Please enter your email.',
+        })}
       />
       <FormField
         id='password'
@@ -79,7 +86,9 @@ export default function LoginForm({ from }: LoginFormProps) {
         type='password'
         autoComplete='current-password'
         error={errors.password}
-        registration={register('password', { required: 'Please enter your password.' })}
+        registration={register('password', {
+          required: 'Please enter your password.',
+        })}
       />
 
       {/* A problem that does not belong to one field, for example a wrong login */}

@@ -7,6 +7,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
   const isLoading = useAuthStore((state) => state.isLoading);
   const sessionError = useAuthStore((state) => state.sessionError);
+  const sessionExpired = useAuthStore((state) => state.sessionExpired);
 
   if (isLoading) {
     // wait
@@ -20,7 +21,13 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!user) {
     //redirect to /login
-    return <Navigate to='/login' state={{ from: location }} replace={true} />;
+    return (
+      <Navigate
+        to='/login'
+        state={{ from: location, preserveUnsavedDesign: sessionExpired }}
+        replace={true}
+      />
+    );
   }
 
   return children;

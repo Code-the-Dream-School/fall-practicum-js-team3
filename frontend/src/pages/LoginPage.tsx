@@ -9,7 +9,8 @@ import LoginForm from '../components/auth/LoginForm'
 
 export default function LoginPage() {
   const location = useLocation()
-  const from =  location.state?.from
+  const from = location.state?.from
+  const preserveUnsavedDesign = Boolean(location.state?.preserveUnsavedDesign)
   // RegisterForm sends { registered: true } when it moves the user here
   const justRegistered = Boolean(location.state?.registered)
 
@@ -17,7 +18,7 @@ export default function LoginPage() {
     <main className='auth-page'>
       <h1>Welcome back</h1>
       {justRegistered && <p role='status'>Account created. Please sign in.</p>}
-      <LoginForm from={from} />
+      <LoginForm from={from} preserveUnsavedDesign={preserveUnsavedDesign} />
       <p>
         New here? <Link to='/register'>Create account</Link>
       </p>

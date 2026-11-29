@@ -31,7 +31,15 @@ export default function AppRoutes() {
       navigationState !== null &&
       'acceptedUnsavedChanges' in navigationState &&
       navigationState.acceptedUnsavedChanges === true;
-    return isDirty && !acceptedUnsavedChanges;
+    // Allow the auth-recovery navigation to preserve the current unsaved design.
+    const preserveUnsavedDesign =
+      historyAction !== 'POP' &&
+      typeof navigationState === 'object' &&
+      navigationState !== null &&
+      'preserveUnsavedDesign' in navigationState &&
+      navigationState.preserveUnsavedDesign === true;
+
+    return isDirty && !acceptedUnsavedChanges && !preserveUnsavedDesign;
   });
 
   // Runs once at startup. If the page closes first, the request is cancelled
@@ -44,7 +52,9 @@ export default function AppRoutes() {
   // Protect in-app navigation, including links and browser Back/Forward.
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (window.confirm('You have unsaved changes. Leave this page and lose them?')) {
+    if (
+      window.confirm('You have unsaved changes. Leave this page and lose them?')
+    ) {
       discardDesign();
       blocker.proceed();
     } else {
