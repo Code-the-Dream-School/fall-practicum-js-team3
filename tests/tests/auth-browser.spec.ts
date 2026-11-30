@@ -160,6 +160,42 @@ test.describe('Login and logout (browser, mock backend)', () => {
       page.getByRole('heading', { name: 'My Projects' }),
     ).toBeVisible();
   });
+
+  test('logging out and signing in as a different user replaces the previous session', async ({ page }) => {
+    const email = uniqueEmail();
+    await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
+    await signIn(page, email, TEST_PASSWORD);
+    await expect(page.getByText(GREETING)).toBeVisible();
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Big ideas start with simple shapes.' }),
+    ).toBeVisible();
+    await expect(page.getByText(GREETING)).toBeHidden();
+
+    const secondName = 'Second User';
+    const secondEmail = uniqueEmail();
+
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/register');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    await expect(page).toHaveURL(/\/register$/);
+
+    await page.getByLabel('Name').fill(secondName);
+    await page.getByLabel('Email').fill(secondEmail);
+    await page.getByLabel('Password').fill(TEST_PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+
+    await signIn(page, secondEmail, TEST_PASSWORD);
+    await expect(page).toHaveURL(/\/$/);
+
+    await expect(page.getByText(`Hello, ${secondName}`)).toBeVisible();
+    await expect(page.getByText(GREETING)).toBeHidden();
+  });
 });
 
 test.describe('Form validation (browser, mock backend)', () => {
