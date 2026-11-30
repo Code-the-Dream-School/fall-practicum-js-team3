@@ -5,12 +5,14 @@
   After a successful registration the user arrives here with a short notice.
 */
 import { Link, useLocation } from 'react-router-dom'
+import { useAuthStore } from '../hooks/useAuthStore'
 import LoginForm from '../components/auth/LoginForm'
 
 export default function LoginPage() {
   const location = useLocation()
   const from = location.state?.from
   const preserveUnsavedDesign = Boolean(location.state?.preserveUnsavedDesign)
+  const sessionExpired = useAuthStore((state) => state.sessionExpired)
   // RegisterForm sends { registered: true } when it moves the user here
   const justRegistered = Boolean(location.state?.registered)
 
@@ -18,6 +20,7 @@ export default function LoginPage() {
     <main className='auth-page'>
       <h1>Welcome back</h1>
       {justRegistered && <p role='status'>Account created. Please sign in.</p>}
+      {sessionExpired && <p role='status'>Your session has expired. Please sign in again.</p>}
       <LoginForm from={from} preserveUnsavedDesign={preserveUnsavedDesign} />
       <p>
         New here? <Link to='/register'>Create account</Link>

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { fakeProjectsAnswer } from './browser-helpers';
 
 // Values used by many tests, so they are easy to change in one place
 const TEST_NAME = 'Test User';
@@ -159,6 +160,26 @@ test.describe('Login and logout (browser, mock backend)', () => {
     await expect(
       page.getByRole('heading', { name: 'My Projects' }),
     ).toBeVisible();
+  });
+
+  test('user sees a consistent session-ended/login message after a 401 redirect', async ({
+    page,
+  }) => {
+
+    const email = uniqueEmail();
+
+    await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
+    await signIn(page, email, TEST_PASSWORD);
+
+    await fakeProjectsAnswer(page, 401, {
+      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
+    });
+
+    await page.getByRole('link', { name: 'My Projects' }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+
+    await expect(page.getByText('Your session has expired. Please sign in again.')).toBeVisible();
   });
 
   test('logging out and signing in as a different user replaces the previous session', async ({ page }) => {
