@@ -256,12 +256,12 @@ const rotatedBlock = {
 };
 const defaultedBlock = { ...missingRotation, rotation: { x: 0, y: 0, z: 0 } };
 
-for (const [label, blocks, expectedBlocks] of [
-  ['missing', [missingRotation], [defaultedBlock]],
-  ['present', [rotatedBlock], [rotatedBlock]],
-  ['mixed', [missingRotation, rotatedBlock], [defaultedBlock, rotatedBlock]],
+for (const [behavior, blocks, expectedBlocks] of [
+  ['fills in missing', [missingRotation], [defaultedBlock]],
+  ['preserves present', [rotatedBlock], [rotatedBlock]],
+  ['fills in missing and preserves present', [missingRotation, rotatedBlock], [defaultedBlock, rotatedBlock]],
 ] as const) {
-  test(`create, update and load preserve ${label} rotations`, async (t) => {
+  test(`${behavior} rotations on create, update and load`, async (t) => {
     const id = new mongoose.Types.ObjectId(projectId);
     const input = { version: 1, blocks };
     const expected = { version: 1, blocks: expectedBlocks };
@@ -290,7 +290,7 @@ for (const [label, blocks, expectedBlocks] of [
 }
 
 test('create and update reject invalid supplied rotations', async () => {
-  for (const rotation of [null, { x: 1, y: 2 }]) {
+  for (const rotation of [null, { x: 1, y: 2 }, { x: 'a', y: 0, z: 0 }]) {
     const invalidDesign = { version: 1, blocks: [{ ...missingRotation, rotation }] };
     const input = { name: 'Rotation test', design: invalidDesign };
     await assert.rejects(createProject('user-from-token', input), { code: 'VALIDATION_ERROR' });
