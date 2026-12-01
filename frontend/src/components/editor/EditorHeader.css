@@ -1,0 +1,123 @@
+/*
+  EditorHeader.css: styles for the authenticated editor header.
+  All classes are scoped to the editor.
+*/
+
+.editor-header {
+  --editor-header-navy: #011627;
+  --editor-header-teal: #08a4bd;
+  --editor-header-teal-dark: #067a8e;
+  --editor-header-white: #ffffff;
+  --editor-header-cream: #fff3c4;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 16px;
+  min-height: 72px;
+  padding: 0 32px;
+  box-sizing: border-box;
+  background: var(--editor-header-white);
+  border-bottom: 1px solid #f0e3a8;
+  color: var(--editor-header-navy);
+  font-family: Inter, system-ui, Arial, sans-serif;
+}
+
+/* ---------- BlockCAD logo ---------- */
+
+.editor-logo-link {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.editor-logo {
+  display: block;
+  height: 52px;
+  width: auto;
+}
+
+/* ---------- User controls ---------- */
+
+.editor-user-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ---------- User initials ---------- */
+
+.editor-user-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--editor-header-teal-dark);
+  color: var(--editor-header-white);
+  font-size: 16px;
+  font-weight: 600;
+  user-select: none;
+}
+
+/* ---------- Log out button ---------- */
+
+.editor-logout-btn {
+  min-height: 44px;
+  padding: 8px 24px;
+  border: 2px solid var(--editor-header-navy);
+  border-radius: 999px;
+  background: var(--editor-header-white);
+  color: var(--editor-header-navy);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease;
+}
+
+.editor-logout-btn:hover {
+  background: var(--editor-header-cream);
+}
+
+/* ---------- Keyboard accessibility ---------- */
+
+.editor-header a:focus-visible,
+.editor-header button:focus-visible {
+  outline: 3px solid var(--editor-header-teal);
+  outline-offset: 2px;
+}
+
+/* ---------- Responsive layout ---------- */
+
+@media (max-width: 760px) {
+  .editor-header {
+    min-height: 64px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .editor-logo {
+    height: 34px;
+  }
+
+  .editor-user-controls {
+    gap: 8px;
+  }
+
+  .editor-user-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .editor-logout-btn {
+    padding: 8px 16px;
+    font-size: 15px;
+  }
+}
