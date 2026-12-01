@@ -87,13 +87,13 @@
   left: calc(100% + 20px);
   top: 50%;
   transform: translateY(-50%);
-  color: #35633a;
+  color: #00802b;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .cad-header .save-status.is-unsaved {
-  color: #92400e;
+  color: #c1121f;
 }
 
 .cad-header .action-btn {
