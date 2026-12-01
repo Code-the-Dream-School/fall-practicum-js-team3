@@ -41,6 +41,9 @@ export default function AppRoutes() {
   const hideHeader =
     (pathname === '/' && showLanding) ||
     isEditorRoute;
+  
+  // The landing page has its own top bar, so the old Header is hidden only while it shows.
+  const hideHeader = pathname === '/' && showLanding;
   const blocker = useBlocker(({ nextLocation, historyAction }) => {
     const navigationState: unknown = nextLocation.state;
     // History entries retain state, but consent only applies to the original Load navigation.
