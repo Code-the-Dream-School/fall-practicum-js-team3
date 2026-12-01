@@ -30,7 +30,7 @@ export default function EditorHeader() {
 
   return (
     <header className="editor-header">
-      <Link to="/" className="editor-logo-link">
+      <Link to="/projects" className="editor-logo-link">
         <img
           src={logo}
           alt="BlockCAD"
