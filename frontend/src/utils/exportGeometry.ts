@@ -20,10 +20,10 @@ export function buildExportGroup(blocks: Block[]): THREE.Group {
     return group;
 }
 
-// The team agreed on 1 unit = 10 mm. STL files have no units, so slicers read them as millimeters.
+// Slack message: agreed on 1 unit = 10 mm. STL files have no units, so slicers read them as millimeters.
 export const UNITS_TO_MM = 10;
 
-// Turn the export group into what a slicer expects: millimeters, Z up, resting on the bed.
+// Turn the export group into slicer expectations: millimeters, Z up, resting on the bed.
 export function toPrintSpace(group: THREE.Group): THREE.Group {
     const printGroup = new THREE.Group();
     printGroup.add(group);

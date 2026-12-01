@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Block, BlockType } from '../types/project';
-import { buildExportGroup } from './exportGeometry';
+import { buildExportGroup, toPrintSpace } from './exportGeometry';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 
 function makeBlock(overrides: Partial<Block> = {}): Block {
     return {
@@ -105,5 +106,83 @@ describe('buildExportGroup', () => {
         buildExportGroup(blocks);
 
         expect(blocks).toEqual(before);
+    });
+});
+
+describe('toPrintSpace', () => {
+    const printed = (blocks: Block[]) => boundsOf(toPrintSpace(buildExportGroup(blocks)));
+
+    it('makes a 1-unit cube 10 mm wide and sits it on the bed', () => {
+        const { box, size } = printed([makeBlock()]);
+
+        expect(size.x).toBeCloseTo(10, 4);
+        expect(size.y).toBeCloseTo(10, 4);
+        expect(size.z).toBeCloseTo(10, 4);
+        expect(box.min.z).toBeCloseTo(0, 4);
+    });
+
+    it('turns the height of a shape into the Z axis', () => {
+        const { size } = printed([makeBlock({ type: 'cylinder' })]);
+
+        expect(size.z).toBeCloseTo(12, 4);
+        expect(size.x).toBeCloseTo(10, 4);
+        expect(size.y).toBeCloseTo(10, 4);
+    });
+
+    it('scales a bigger shape up too', () => {
+        const { size } = printed([makeBlock({ scale: 2 })]);
+
+        expect(size.x).toBeCloseTo(20, 4);
+    });
+
+    it('keeps the distance between shapes', () => {
+        const { size } = printed([
+            makeBlock({ id: 1, position: { x: 0, y: 0, z: 0 } }),
+            makeBlock({ id: 2, position: { x: 3, y: 0, z: 0 } }),
+        ]);
+
+        expect(size.x).toBeCloseTo(40, 4);
+    });
+
+    it('reads rotation as radians', () => {
+        // A cube turned 45 degrees about the vertical axis is about 14.14 mm across. b/c sqrt 2 
+        const { size } = printed([makeBlock({ rotation: { x: 0, y: Math.PI / 4, z: 0 } })]);
+
+        expect(size.x).toBeCloseTo(14.142, 2);
+    });
+
+    it('lowers a tilted shape so its lowest point is exactly 0', () => {
+        const { box } = printed([makeBlock({ rotation: { x: Math.PI / 4, y: 0, z: 0 } })]);
+
+        expect(box.min.z).toBeCloseTo(0, 4);
+    });
+
+    it('handles an empty design without bad numbers', () => {
+        const group = toPrintSpace(buildExportGroup([]));
+
+        expect(Number.isFinite(group.position.z)).toBe(true);
+    });
+});
+
+describe('STL generation', () => {
+    // Binary STL: an 80-byte header, a 4-byte triangle count, then 50 bytes per triangle.
+    const exportBinary = (blocks: Block[]) =>
+        new STLExporter().parse(toPrintSpace(buildExportGroup(blocks)), { binary: true });
+
+    it('turns a cube into 12 triangles', () => {
+        const stl = exportBinary([makeBlock()]);
+
+        expect(stl.getUint32(80, true)).toBe(12);
+        expect(stl.byteLength).toBe(84 + 12 * 50);
+    });
+
+    it('writes every shape of the design into one file', () => {
+        const one = exportBinary([makeBlock({ id: 1 })]);
+        const two = exportBinary([
+            makeBlock({ id: 1 }),
+            makeBlock({ id: 2, position: { x: 3, y: 0, z: 0 } }),
+        ]);
+
+        expect(two.getUint32(80, true)).toBe(one.getUint32(80, true) * 2);
     });
 });
