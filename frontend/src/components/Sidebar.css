@@ -1,79 +1,81 @@
 .cad-sidebar {
   width: 260px;
-  background-color: var(--bg-app);
-  border-right: 1px solid var(--bg-border);
-  padding: 1.5rem;
+  background-color: #ffffff;
+  border-right: 1px solid #f0e3a8;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 20px;
   box-sizing: border-box;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   flex-shrink: 0;
+  color: #011627;
 }
 
-.section-category {
-  font-size: 0.75rem;
+.cad-sidebar .section-category {
+  font-size: 12px;
   font-weight: 700;
-  color: var(--accent-blue);
+  color: #067a8e;
   letter-spacing: 0.5px;
 }
 
-.sidebar-section-header h2 {
-  margin: 4px 0 0 0;
-  font-size: 1.25rem;
+.cad-sidebar .sidebar-section-header h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
   font-weight: 700;
-  color: var(--text-main);
-  line-height: 2;
+  line-height: 1.3;
 }
 
-.section-hint {
-  font-size: 0.8rem;
-  color: var(--text-muted);
+.cad-sidebar .section-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
   font-weight: 400;
-  margin: 0.2rem 0 0;
+  line-height: 1.5;
+  color: #2b4257;
 }
 
-.shape-library-grid {
+.cad-sidebar .shape-library-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-.shape-card-btn {
-  background-color: var(--bg-app);
-  border: 1px solid var(--bg-border);
-  border-radius: var(--radius-md);
-  padding: 12px;
+.cad-sidebar .shape-card-btn {
+  background-color: #ffffff;
+  border: 1px solid #dce3e8;
+  border-radius: 12px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  font-family: inherit;
   cursor: pointer;
-  transition: all 0.15s ease-in-out;
+  transition: background-color 0.15s ease,
+              border-color 0.15s ease;
 }
 
-.shape-card-btn:hover {
-  border-color: var(--accent-blue);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
+.cad-sidebar .shape-card-btn:hover {
+  background-color: #fff3c4;
+  border-color: #067a8e;
 }
 
-.shape-card-btn:focus-visible {
-  outline: 2px solid var(--accent-blue);
+.cad-sidebar .shape-card-btn:active {
+  background-color: #fff1bb;
+}
+
+.cad-sidebar .shape-card-btn:focus-visible {
+  outline: 2px solid #067a8e;
   outline-offset: 2px;
 }
 
-.shape-card-btn:focus, .shape-card-btn:active {
-  border-color: var(--accent-blue);
-  background-color: #f0f6ff;
-}
-
-.shape-thumbnail-frame {
+.cad-sidebar .shape-thumbnail-frame {
   width: 100%;
   height: 64px;
-  background-color: var(--bg-panel); 
-  border-radius: 6px;
+  background-color: #f8fafc;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,142 +83,150 @@
   box-sizing: border-box;
 }
 
-.shape-svg {
+.cad-sidebar .shape-svg {
   width: auto;
   height: 100%;
   max-height: 52px;
   display: block;
 }
 
-.shape-card-label {
-  font-size: 0.85rem;
+.cad-sidebar .shape-card-label {
+  font-size: 14px;
   font-weight: 500;
-  color: var(--text-main);
+  color: #011627;
 }
 
-.sidebar-transform-section {
-  padding: 16px;
-  border-bottom: 1px solid var(--bg-border);
+.cad-sidebar .sidebar-transform-section,
+.cad-sidebar .sidebar-color-section {
+  border-top: 1px solid #f0e3a8;
+  padding-top: 20px;
 }
 
-.sidebar-transform-section h3 {
-  margin: 0 0 12px;
-  font-size: 15px;
-  color: var(--text-main);
+.cad-sidebar .sidebar-transform-section h3,
+.cad-sidebar .sidebar-color-section h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.transform-button-group {
+.cad-sidebar .sidebar-transform-section h3 {
+  margin-bottom: 12px;
+}
+
+.cad-sidebar .transform-button-group {
   display: flex;
   gap: 8px;
 }
 
-.transform-btn {
+.cad-sidebar .transform-btn {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 10px 8px;
-  border: 1px solid var(--bg-border);
-  border-radius: 6px;
-  background: white;
-  color: var(--text-main);
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 2px solid #011627;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #011627;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s ease,
+              border-color 0.15s ease,
+              color 0.15s ease;
 }
 
-.transform-btn.active {
-  background: var(--accent-blue);
-  color: white;
-  border-color: var(--accent-blue);
+.cad-sidebar .transform-btn.active {
+  background-color: #067a8e;
+  border-color: #067a8e;
+  color: #ffffff;
 }
 
-.transform-btn:hover:not(.active) {
-  background: var(--bg-panel);
+.cad-sidebar .transform-btn:hover:not(.active) {
+  background-color: #011627;
+  color: #ffffff;
 }
 
-.sidebar-color-section {
-  margin-top: auto; 
-  border-top: 1px solid var(--bg-border);
-  padding-top: 1.5rem;
+.cad-sidebar .transform-btn:focus-visible,
+.cad-sidebar .palette-input-wrapper:focus-within .palette-dropdown-btn {
+  outline: 2px solid #067a8e;
+  outline-offset: 3px;
+}
+
+.cad-sidebar .sidebar-color-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
   flex-shrink: 0;
 }
 
-.sidebar-color-section h3 {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-.palette-input-wrapper {
-  position: relative;
-  display: flex;
-  width: 100%;
-}
-
-.spectrum-picker-wheel {
+.cad-sidebar .spectrum-picker-wheel {
   position: absolute;
+  inset: 0;
   opacity: 0;
   width: 100%;
   height: 100%;
-  top: 0;
-  left: 0;
+  margin: 0;
   cursor: pointer;
   z-index: 2;
 }
 
-.palette-dropdown-btn {
+.cad-sidebar .palette-dropdown-btn {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  background-color: var(--bg-app);
-  border: 1px solid var(--bg-border);
-  color: var(--text-main);
-  padding: 10px;
-  border-radius: var(--radius-md);
-  font-size: 0.85rem;
-  font-weight: 600;
-  transition: all 0.15s ease;
+  min-height: 40px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  border: 2px solid #011627;
+  border-radius: 999px;
+  color: #011627;
+  font-size: 14px;
+  font-weight: 500;
   user-select: none;
+  transition: background-color 0.15s ease,
+            color 0.15s ease;
 }
 
-.palette-input-wrapper:hover .palette-dropdown-btn {
-  background-color: #f8fafc;
-  border-color: #0369a1;
-  color: #0369a1;
+.cad-sidebar .palette-input-wrapper {
+  position: relative;
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
 }
 
-.hex-display-panel {
+.cad-sidebar .palette-input-wrapper:hover .palette-dropdown-btn {
+  background-color: #011627;
+  color: #ffffff;
+}
+
+.cad-sidebar .hex-display-panel {
   display: flex;
   align-items: center;
   gap: 12px;
-  background-color: var(--bg-panel);
-  border: 1px solid var(--bg-border);
-  border-radius: var(--radius-md);
+  background-color: #f8fafc;
+  border: 1px solid #dce3e8;
+  border-radius: 12px;
   padding: 10px 14px;
 }
 
-.hex-preview-box {
+.cad-sidebar .hex-preview-box {
   width: 22px;
   height: 22px;
   border-radius: 6px;
   border: 1px solid rgba(0, 0, 0, 0.15);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
-.hex-text-label {
-  font-size: 0.9rem;
+.cad-sidebar .hex-text-label {
+  font-size: 14px;
   font-weight: 600;
-  font-family: monospace; 
-  color: var(--text-main);
-
+  font-family: monospace;
 }
 

@@ -33,7 +33,7 @@ export default function LoginForm() {
   async function submitLogin({ email, password }: LoginFormValues) {
     try {
       await login({ email: email.trim(), password })
-      navigate('/')
+      navigate('/editor', { replace: true })
     } catch (err) {
       let message = 'Something went wrong. Please try again.'
       if (err instanceof ApiError && err.status === 401) {

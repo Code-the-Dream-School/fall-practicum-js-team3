@@ -24,7 +24,7 @@ interface ShapeTemplate {
 }
 
 function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChange, }: SidebarProps) {
-  const [selectedColor, setSelectedColor] = useState<string>('#E71D36');
+  const [selectedColor, setSelectedColor] = useState('#E71D36');
 
   const handleSwatchClick = (color: string) => {
     setSelectedColor(color);
@@ -33,7 +33,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
 
   const shapeTemplates: ShapeTemplate[] = [
   { 
-    type: 'cube' as const, 
+    type: 'cube', 
     label: 'Cube', 
     icon: (
       <svg viewBox="0 0 64 64" className="shape-svg">
@@ -44,7 +44,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
     )
   },
   { 
-    type: 'sphere' as const, 
+    type: 'sphere', 
     label: 'Sphere', 
     icon: (
       <svg viewBox="0 0 64 64" className="shape-svg">
@@ -55,7 +55,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
     )
   },
   { 
-    type: 'cylinder' as const, 
+    type: 'cylinder', 
     label: 'Cylinder', 
     icon: (
       <svg viewBox="0 0 64 64" className="shape-svg">
@@ -66,7 +66,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
     )
   },
   { 
-    type: 'cone' as const, 
+    type: 'cone', 
     label: 'Cone', 
     icon: (
       <svg viewBox="0 0 64 64" className="shape-svg">
@@ -76,7 +76,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
     )
   },
   { 
-    type: 'pyramid' as const, 
+    type: 'pyramid', 
     label: 'Pyramid', 
     icon: (
       <svg viewBox="0 0 64 64" className="shape-svg">
@@ -87,7 +87,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
     )
   },
   { 
-    type: 'torus' as const, 
+    type: 'torus', 
     label: 'Torus', 
     icon: (
       <svg viewBox="0 0 64 64" className="shape-svg">
@@ -104,7 +104,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
       <div className="sidebar-section-header">
         <span className="section-category">BUILD</span>
         <h2>Shapes</h2>
-        <h3 className="section-hint">Click a shape to add to scene</h3>
+        <p className="section-hint">Click a shape to add to the scene</p>
       </div>
 
       <div className="shape-library-grid">
@@ -115,7 +115,7 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
             className="shape-card-btn"
             onClick={() => onAddBlock(shape.type)}
           >
-            <div className="shape-thumbnail-frame">
+            <div className="shape-thumbnail-frame" aria-hidden="true">
               {shape.icon}
             </div>
             <span className="shape-card-label">{shape.label}</span>
@@ -130,18 +130,20 @@ function Sidebar({ onAddBlock, onUpdateColor, transformMode, onTransformModeChan
           <button
             type="button"
             className={`transform-btn ${transformMode === 'translate' ? 'active' : ''}`}
+            aria-pressed={transformMode === 'translate'}
             onClick={() => onTransformModeChange('translate')}
           >
-            <span>↔</span>
+            <span aria-hidden="true">↔</span>
             Move
           </button>
 
           <button
             type="button"
             className={`transform-btn ${transformMode === 'rotate' ? 'active' : ''}`}
+            aria-pressed={transformMode === 'rotate'}
             onClick={() => onTransformModeChange('rotate')}
           >
-            <span>⟳</span>
+            <span aria-hidden="true">⟳</span>
             Rotate
           </button>
         </div>
