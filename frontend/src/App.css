@@ -25,16 +25,19 @@ html, body, #root {
 .cad-container {
   display: flex;
   flex-direction: column;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
-  max-height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  font-family: Inter, system-ui, Arial, sans-serif;
+  color: #011627;
 }
 
 .cad-workspace {
   display: flex;
-  flex: 1; 
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
   width: 100%;
-  width: 100vw;
   overflow: hidden;
 }

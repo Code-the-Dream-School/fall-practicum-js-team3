@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar';
 import Viewport from './components/Viewport';
 import SaveProjectDialog from './components/SaveProjectDialog';
 import ConfirmDeleteShapeDialog from './components/ConfirmDeleteShapeDialog';
+import EditorHeader from './components/editor/EditorHeader';
 import { useAuthStore } from './hooks/useAuthStore';
 import { useDesignStore } from './hooks/useDesignStore';
 import OpenProjectDialog from './components/OpenProjectDialog';
@@ -64,18 +65,23 @@ function App() {
   }, [selectedBlockId, isSaveDialogOpen, isOpenDialogOpen, blockToDelete]);
 
   let saveStatus = '';
-  if (isDirty) saveStatus = 'Unsaved changes.';
-  else if (project) saveStatus = `Saved as "${project.name}".`;
+  if (isDirty) {
+    saveStatus = 'Unsaved changes';
+  } else if (project) {
+    saveStatus = 'All changes saved';
+  }
 
   return (
     <div className="cad-container">
+      <EditorHeader />
+
       <Topbar
         onSave={() => setIsSaveDialogOpen(true)}
         canSave={isLoggedIn}
         onLoad={() => setIsOpenDialogOpen(true)}
         canLoad={isLoggedIn}
         saveStatus={saveStatus}
-        projectName={project?.name ?? 'My awesome robot'}
+        projectName={project?.name ?? 'Untitled project'}
       />
       <div className="cad-workspace">
         <Sidebar
