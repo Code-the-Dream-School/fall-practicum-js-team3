@@ -58,6 +58,7 @@ test('current user with a valid token returns the test user', async ({ request }
   const loginResponse = await request.post(`${API_URL}/auth/login`, {
     data: { email: TEST_USER_EMAIL, password: TEST_USER_PASSWORD },
   })
+  expect(loginResponse.status(), 'setup: login should return 200').toBe(200)
   const { token } = await loginResponse.json()
 
   const response = await request.get(`${API_URL}/auth/user`, {
@@ -74,6 +75,7 @@ test('logout with a valid token returns 204', async ({ request }) => {
   const loginResponse = await request.post(`${API_URL}/auth/login`, {
     data: { email: TEST_USER_EMAIL, password: TEST_USER_PASSWORD },
   })
+  expect(loginResponse.status(), 'setup: login should return 200').toBe(200)
   const { token } = await loginResponse.json()
 
   const response = await request.post(`${API_URL}/auth/logout`, {
