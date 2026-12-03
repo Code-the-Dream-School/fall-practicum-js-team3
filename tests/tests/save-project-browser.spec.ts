@@ -90,6 +90,75 @@ test.describe('Saving projects (browser, MSW backend)', () => {
     await expect(page.getByRole('status')).toHaveText('Unsaved changes');
   });
 
+test('does not preserve unsaved design when a different user signs in after session expiration', async ({
+  page,
+}) => {
+  // Register User A.
+  const emailA = uniqueEmail();
+
+  await page.goto('/register');
+  await page.getByLabel('Name').fill('User A');
+  await page.getByLabel('Email').fill(emailA);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+
+  // Register User B without reloading the page, so User A stays in the mock backend.
+  const emailB = uniqueEmail();
+
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/register');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  await page.getByLabel('Name').fill('User B');
+  await page.getByLabel('Email').fill(emailB);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+
+  // Sign in as User A.
+  await page.getByLabel('Email').fill(emailA);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(page).toHaveURL(/\/editor$/);
+
+  // Open a saved project and make an unsaved change.
+  await page.getByRole('link', { name: 'My Projects' }).click();
+  await page.getByRole('link', { name: 'Robot', exact: true }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Robot', exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cube' }).click();
+  await expect(page.getByRole('status')).toHaveText('Unsaved changes');
+
+  // Expire User A's session.
+  await page.getByRole('button', { name: 'Save project' }).click();
+  await page.getByLabel('Project name').fill('SIMULATE_ERROR_401');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+
+  await restoreProjectsAnswer(page);
+
+  // Sign in as User B instead.
+  await page.getByLabel('Email').fill(emailB);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  // The recovery URL may still be the original project,
+  // but User A's dirty in-memory design must not survive.
+  await expect(page).toHaveURL(/\/editor\/project_1$/);
+
+  await expect(page.getByRole('status')).not.toHaveText('Unsaved changes');
+  await expect(page.getByRole('status')).toContainText('All changes saved');
+});
+
   const failures = [
     ['400', 'Some project details are invalid. Check the name and try again.'],
     ['404', 'This project could not be found. Your design is still here; try saving again.'],

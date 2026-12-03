@@ -37,6 +37,7 @@ interface AuthState {
   isLoading: boolean
   sessionError: string | null
   sessionExpired: boolean
+  expiredUserId: string | null
 
   login: (credentials: LoginPayload) => Promise<void>
   logout: () => Promise<void>
@@ -50,12 +51,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: true,
   sessionError: null, // a message when the saved login could not be checked (no connection or server problem)
   sessionExpired: false,
+  expiredUserId: null,
 
   async login(credentials) {
     // If the server refuses, this throws, and the login form shows the error
     const { token, user } = await loginUser(credentials)
+    const { sessionExpired, expiredUserId } = get()
+
+    if (sessionExpired && expiredUserId && user.id !== expiredUserId) {
+      useDesignStore.getState().reset()
+    }
+
     localStorage.setItem(TOKEN_STORAGE_KEY, token)
-    set({ token, user, sessionError: null, sessionExpired: false })
+
+    set({
+      token,
+      user,
+      sessionError: null,
+      sessionExpired: false,
+      expiredUserId: null,
+    })
   },
 
   async logout() {
@@ -72,6 +87,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         sessionError: null,
         sessionExpired: false,
+        expiredUserId: null,
       })
     }
   },
@@ -111,6 +127,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   expireSession() {
+    const { user } = get()
+
     localStorage.removeItem(TOKEN_STORAGE_KEY)
     set({
       token: null,
@@ -118,6 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isLoading: false,
       sessionError: null,
       sessionExpired: true,
+      expiredUserId: user?.id ?? null,
     })
   },
 }))
