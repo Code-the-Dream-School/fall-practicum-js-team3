@@ -1,5 +1,52 @@
 import { test, expect, type Page } from '@playwright/test';
-import { registerAndSignIn, signIn, fakeProjectsAnswer, restoreProjectsAnswer } from './browser-helpers';
+import {
+  registerAndSignIn, registerAccount, signIn, uniqueEmail, TEST_PASSWORD,
+  fakeProjectsAnswer, restoreProjectsAnswer,
+} from './browser-helpers';
+
+async function signInToEditor(page: Page) {
+  const email = uniqueEmail();
+  await registerAccount(page, email);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Save project' })).toBeVisible();
+}
+
+test.describe('Editor viewport', () => {
+  test('shows the interactive canvas without the debug overlay or hello request', async ({ page }) => {
+    const helloRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/hello') helloRequests.push(request.url());
+    });
+
+    await signInToEditor(page);
+    await expect(page.locator('.canvas-wrapper canvas')).toBeVisible();
+    await expect(page.getByText('Frontend Test Node')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cube' }).click();
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
+    await page.getByRole('button', { name: /Rotate/ }).click();
+    await expect(page.getByRole('button', { name: /Rotate/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(helloRequests).toEqual([]);
+  });
+
+  test('shows the WebGL error when the renderer cannot initialize', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        value(type: string, ...args: unknown[]) {
+          if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+          return Reflect.apply(original, this, [type, ...args]);
+        },
+      });
+    });
+
+    await signInToEditor(page);
+    const alert = page.getByRole('alert');
+    await expect(alert.getByRole('heading', { name: '3D Canvas Unavailable' })).toBeVisible();
+    await expect(alert).toContainText('Your browser or device could not initialize WebGL.');
+  });
+});
 
 // Opens the Save dialog from the top bar and returns it
 async function openSaveDialog(page: Page) {
