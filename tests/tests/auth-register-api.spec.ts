@@ -28,7 +28,8 @@ test('register a new user returns 201 and the user without a password', async ({
 
 test('register with an email that is already used returns 409 EMAIL_ALREADY_REGISTERED', async ({ request }) => {
   const user = newUser()
-  await request.post(`${API_URL}/auth/register`, { data: user })
+  const setupResponse = await request.post(`${API_URL}/auth/register`, { data: user })
+  expect(setupResponse.status(), 'setup: register should return 201').toBe(201)
 
   // same email, different name
   const response = await request.post(`${API_URL}/auth/register`, {
@@ -42,7 +43,8 @@ test('register with an email that is already used returns 409 EMAIL_ALREADY_REGI
 
 test('register with a name that is already used returns 409 USERNAME_ALREADY_TAKEN', async ({ request }) => {
   const user = newUser()
-  await request.post(`${API_URL}/auth/register`, { data: user })
+  const setupResponse = await request.post(`${API_URL}/auth/register`, { data: user })
+  expect(setupResponse.status(), 'setup: register should return 201').toBe(201)
 
   // same name, different email
   const response = await request.post(`${API_URL}/auth/register`, {
@@ -88,7 +90,8 @@ test('register without a body returns 400 INVALID_REQUEST', async ({ request }) 
 
 test('a newly registered user can log in', async ({ request }) => {
   const user = newUser()
-  await request.post(`${API_URL}/auth/register`, { data: user })
+  const setupResponse = await request.post(`${API_URL}/auth/register`, { data: user })
+  expect(setupResponse.status(), 'setup: register should return 201').toBe(201)
 
   const response = await request.post(`${API_URL}/auth/login`, {
     data: { email: user.email, password: user.password },
