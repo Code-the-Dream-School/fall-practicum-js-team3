@@ -15,18 +15,33 @@ import { useShowLanding } from './hooks/useShowLanding.ts';
 import LoginPage from './pages/LoginPage.tsx';
 import RegisterPage from './pages/RegisterPage.tsx';
 import MyProjectsPage from './pages/MyProjectsPage.tsx';
+import NewProjectPage from './pages/NewProjectPage.tsx';
 import EditorPage from './pages/EditorPage.tsx';
 import ProtectedRoute from './components/auth/ProtectedRoute.tsx';
 import HomeRoute from './components/auth/HomeRoute.tsx';
 
 export default function AppRoutes() {
   const loadUser = useAuthStore((state) => state.loadUser);
+  const user = useAuthStore((state) => state.user);
   const isDirty = useDesignStore((state) => state.isDirty);
   const discardDesign = useDesignStore((state) => state.reset);
   const { pathname } = useLocation();
   const showLanding = useShowLanding();
-  // The landing page has its own top bar, so the old Header is hidden only while it shows.
-  const hideHeader = pathname === '/' && showLanding;
+
+  // Check whether the authenticated user is on an editor route.
+  const isEditorRoute =
+    user !== null &&
+    (
+      (pathname === '/' && !showLanding) ||
+      pathname === '/editor' ||
+      pathname.startsWith('/editor/')
+    );
+
+  // The landing page and editor have their own headers.
+  const hideHeader =
+    (pathname === '/' && showLanding) ||
+    isEditorRoute;
+  
   const blocker = useBlocker(({ nextLocation, historyAction }) => {
     const navigationState: unknown = nextLocation.state;
     // History entries retain state, but consent only applies to the original Load navigation.
@@ -57,9 +72,7 @@ export default function AppRoutes() {
   // Protect in-app navigation, including links and browser Back/Forward.
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (
-      window.confirm('You have unsaved changes. Leave this page and lose them?')
-    ) {
+    if (window.confirm('You have unsaved changes. Leave this page anyway?')) {
       discardDesign();
       blocker.proceed();
     } else {
@@ -92,6 +105,16 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path='/editor'
+          element={
+            <ProtectedRoute>
+              <NewProjectPage />
+            </ProtectedRoute>
+          }
+        />
+        
         <Route
           path='/editor/:id'
           element={

@@ -46,12 +46,12 @@ export default function LoginForm({
   async function submitLogin({ email, password }: LoginFormValues) {
     try {
       await login({ email: email.trim(), password })
-      //add redirect back to originally requested page
       const destination = from
         ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
-        : '/'
+        : '/editor'
 
       navigate(destination, {
+        replace: true,
         state: { preserveUnsavedDesign },
       })
     } catch (err) {

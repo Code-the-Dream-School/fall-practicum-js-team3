@@ -10,7 +10,11 @@ import {
   type CreateProjectBody,
 } from '../middleware/projectValidation';
 import type { ProjectView } from '../repositories/projectRepository';
+import { createProject, getProject, updateProject } from '../repositories/projectRepository';
+import { Project } from '../models/Project';
+import mongoose from 'mongoose';
 import app from '../app';
+import { normalizeDesign } from '../validation/projectDesign';
 
 const secret = 'project-route-test-secret-with-more-than-32-characters';
 const originalSecret = process.env.JWT_SECRET;
@@ -245,6 +249,55 @@ test('rejects a request without a token', async () => {
   });
 });
 
+const missingRotation = { id: 1, type: 'cube', color: '#ff0000', position: { x: 0, y: 0, z: 0 }, scale: 1 };
+const rotatedBlock = {
+  id: 2, type: 'sphere', color: '#00ff00', position: { x: 1, y: 0, z: 0 }, scale: 1,
+  rotation: { x: 0.2, y: -0.5, z: 1 },
+};
+const defaultedBlock = { ...missingRotation, rotation: { x: 0, y: 0, z: 0 } };
+
+for (const [behavior, blocks, expectedBlocks] of [
+  ['fills in missing', [missingRotation], [defaultedBlock]],
+  ['preserves present', [rotatedBlock], [rotatedBlock]],
+  ['fills in missing and preserves present', [missingRotation, rotatedBlock], [defaultedBlock, rotatedBlock]],
+] as const) {
+  test(`${behavior} rotations on create, update and load`, async (t) => {
+    const id = new mongoose.Types.ObjectId(projectId);
+    const input = { version: 1, blocks };
+    const expected = { version: 1, blocks: expectedBlocks };
+    const now = new Date();
+    const record = { _id: id, owner: 'user-from-token', name: 'Rotation test', design: input, createdAt: now, updatedAt: now };
+
+    const insert = t.mock.method(Project.collection, 'insertOne', async (document: { _id: mongoose.Types.ObjectId; design: unknown }) => {
+      assert.deepEqual(document.design, expected);
+      return { acknowledged: true, insertedId: document._id };
+    });
+    await createProject('user-from-token', { name: record.name, design: input });
+    assert.equal(insert.mock.callCount(), 1);
+
+    const update = t.mock.method(Project.collection, 'findOneAndUpdate', async (_filter: unknown, changes: { $set?: { design?: unknown } }) => {
+      assert.deepEqual(changes.$set?.design, expected);
+      return { ...record, design: expected };
+    });
+    const updated = await updateProject('user-from-token', projectId, { name: record.name, design: input });
+    assert.equal(update.mock.callCount(), 1);
+    assert.deepEqual(updated?.design, expected);
+
+    t.mock.method(Project.collection, 'findOne', async () => record);
+    const loaded = await getProject('user-from-token', projectId);
+    assert.deepEqual(loaded?.design, expected);
+  });
+}
+
+test('create and update reject invalid supplied rotations', async () => {
+  for (const rotation of [null, { x: 1, y: 2 }, { x: 'a', y: 0, z: 0 }]) {
+    const invalidDesign = { version: 1, blocks: [{ ...missingRotation, rotation }] };
+    const input = { name: 'Rotation test', design: invalidDesign };
+    await assert.rejects(createProject('user-from-token', input), { code: 'VALIDATION_ERROR' });
+    await assert.rejects(updateProject('user-from-token', projectId, input), { code: 'VALIDATION_ERROR' });
+  }
+});
+
 // ---- PUT /api/projects/:id ----
 async function requestUpdateProject(options: {
   authorization?: string;
@@ -294,7 +347,7 @@ async function requestUpdateProject(options: {
     return {
       ...projectView,
       name: changes.name,
-      design: changes.design,
+      design: normalizeDesign(changes.design),
       updatedAt: new Date('2026-11-13T12:00:00.000Z'),
     };
   });
@@ -482,9 +535,8 @@ test('PUT gives a block without rotation the default { x: 0, y: 0, z: 0 }', asyn
 
   const expectedBlocks = [{ ...cubeWithoutRotation, rotation: { x: 0, y: 0, z: 0 } }];
   assert.equal(result.status, 200);
-  // What the repository receives (this is what is saved in MongoDB).
-  assert.deepEqual((result.input as CreateProjectBody).design.blocks, expectedBlocks);
-  // What the client gets back.
+  // The controller passes the input through; the repository applies normalization.
+  assert.deepEqual((result.input as CreateProjectBody).design.blocks, [cubeWithoutRotation]);
   assert.deepEqual((result.body as { design: unknown }).design, { version: 1, blocks: expectedBlocks });
 });
 
@@ -510,7 +562,17 @@ test('PUT fills in rotation only for the blocks that miss it', async () => {
 
   assert.equal(result.status, 200);
   assert.deepEqual((result.input as CreateProjectBody).design.blocks, [
-    { ...cubeWithoutRotation, rotation: { x: 0, y: 0, z: 0 } },
+    cubeWithoutRotation,
     rotated,
   ]);
+  assert.deepEqual(
+    (result.body as { design: unknown }).design,
+    {
+      version: 1,
+      blocks: [
+        { ...cubeWithoutRotation, rotation: { x: 0, y: 0, z: 0 } },
+        rotated,
+      ],
+    },
+  );
 });

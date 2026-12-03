@@ -124,7 +124,7 @@ export default function MyProjectsPage() {
         <button
           type='button'
           className='create-project-button'
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/editor')}
         >
           + Create New Project
         </button>
