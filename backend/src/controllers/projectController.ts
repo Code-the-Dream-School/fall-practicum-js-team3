@@ -108,18 +108,6 @@ export const makeGetProjectHandler = (get: GetProject = findProject) =>
 // UPDATE PROJECT (TEAM3-138)
 // The owner comes from the login token (res.locals.userId), never from the request body.
 // A missing project and a project owned by someone else both give the same 404.
-// The editor cannot draw a block without "rotation", so PUT fills it in as "no rotation".
-
-const withDefaultRotation = (body: CreateProjectBody): CreateProjectBody => ({
-  ...body,
-  design: {
-    ...body.design,
-    blocks: body.design.blocks.map((block) => ({
-      ...block,
-      rotation: block.rotation ?? { x: 0, y: 0, z: 0 },
-    })),
-  },
-});
 
 export const makeUpdateProjectHandler = (update: UpdateProject = saveChanges) =>
   async (
@@ -129,7 +117,7 @@ export const makeUpdateProjectHandler = (update: UpdateProject = saveChanges) =>
   ): Promise<void> => {
     try {
       const owner: unknown = res.locals.userId;
-      const project = await update(owner, req.params.id, withDefaultRotation(req.body));
+      const project = await update(owner, req.params.id, req.body);
       if (!project) {
         res.status(404).json({
           error: { code: 'PROJECT_NOT_FOUND', message: 'Project not found.' },
