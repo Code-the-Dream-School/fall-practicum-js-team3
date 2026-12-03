@@ -3,193 +3,160 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
+  flex-shrink: 0;
   gap: 16px;
-  padding: 8px 1.5%;
-  background-color: var(--bg-app);
-  border-bottom: 1px solid var(--bg-border);
+  padding: 8px 32px;
+  background-color: #fff1bb;
+  border-bottom: 1px solid #f0e3a8;
   box-sizing: border-box;
+  font-family: Inter, system-ui, Arial, sans-serif;
+  color: #011627;
 }
 
-.header-left-zone {
+.cad-header .header-left-zone {
   grid-column: 1;
   display: flex;
   align-items: center;
   gap: 16px;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 160px;
-}
-
-.logo-img {
-  height: 40px;            
-  width: auto;                
-  display: block;
-}
-
-.logo-text {
-  font-weight: 700;
-  font-size: 1.2rem;
-  letter-spacing: -0.2px;
+.cad-header .my-projects-link {
+  color: #067a8e;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
 }
 
+.cad-header .my-projects-link:hover {
+  text-decoration: underline;
+}
 
-.header-vertical-divider {
+.cad-header .header-vertical-divider {
   width: 1px;
-  height: 28px; 
-  background-color: var(--bg-border);
+  height: 28px;
+  background-color: #e5d59a;
   flex-shrink: 0;
 }
 
-.project-meta {
+.cad-header .project-meta {
   min-width: 0;
   overflow: hidden;
 }
 
-.project-title {
+.cad-header .project-title {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 16px;
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.save-status {
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  clip-path: inset(50%);
-  border: 0;
-}
-
-.save-status.is-visible {
-  width: auto;
-  height: auto;
-  padding: 8px 12px;
-  margin: 0;
-  overflow: visible;
-  clip: auto;
-  clip-path: none;
-  white-space: normal;
-  border: 1px solid #86efac;
-  border-radius: var(--radius-md);
-  background: #f0fdf4;
-  color: #166534;
-  font-size: 0.875rem;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 12%);
-  text-align: center;
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.save-status.is-unsaved {
-  border-color: #fcd34d;
-  background: #fffbeb;
-  color: #92400e;
-}
-
-/* .save-timestamp {
-  font-size: 0.75rem;
-  color: #10b981; 
-  margin-top: 2px;
-} */
-
-.header-center-zone {
+.cad-header .header-center-zone {
   display: flex;
   grid-column: 2;
-  flex-direction: row;
+  position: relative;
   align-items: center;
   justify-content: center;
-  gap: 12px;
 }
 
-.header-actions {
+.cad-header .header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.action-btn {
+.cad-header .save-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cad-header .save-status.is-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  left: calc(100% + 20px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: #00802b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cad-header .save-status.is-unsaved {
+  color: #c1121f;
+}
+
+.cad-header .action-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   min-width: 90px;
   padding: 6px 14px;
-  background-color: var(--bg-app);
-  border: 1px solid var(--bg-border);
-  border-radius: var(--radius-md);
-  color: var(--text-main);
-  font-size: 0.85rem;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease,
+              border-color 0.15s ease,
+              color 0.15s ease;
 }
 
-.action-btn:hover {
-  background-color: var(--bg-panel);
-  border-color: #cbd5e1;
-}
-
-.header-right-zone {
-  grid-column: 3;
-  justify-self: end;
-  flex-shrink: 0;
-}
-
-.header-right-zone .export-stl-btn {
-  padding: 8px 22px; 
-  font-size: 0.95rem;
-  font-weight: 600;
-  background-color: #0369a1; 
-  border-color: #025a8b;
+.cad-header .save-btn {
+  background-color: #e71d36;
   color: #ffffff;
 }
 
-.header-right-zone .export-stl-btn:hover {
-  background-color: #025a8b;
-  border-color: #014c76;
+.cad-header .save-btn:hover {
+  background-color: #8f1024;
 }
 
-
-@media (max-width: 950px) {
-  .cad-header {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .header-left-zone {
-    flex: 1 1 100%;
-  }
-
-  .header-center-zone {
-    position: static;
-    transform: none;
-    flex-direction: column;
-    flex: 1 1 auto;
-    gap: 6px;
-  }
-
-  .save-status.is-visible {
-    max-width: min(100%, 320px);
-    white-space: normal;
-  }
-
+.cad-header .load-btn {
+  background-color: #ffffff;
+  border-color: #011627;
+  color: #011627;
 }
-   
+
+.cad-header .load-btn:hover {
+  background-color: #011627;
+  color: #ffffff;
+}
+
+.cad-header .header-right-zone {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.cad-header .export-stl-btn {
+  background-color: #067a8e;
+  border-color: #067a8e;
+  color: #ffffff;
+}
+
+.cad-header .export-stl-btn:hover {
+  background-color: #034b59;
+  border-color: #034b59;
+}
+
+.cad-header button:focus-visible,
+.cad-header a:focus-visible {
+  outline: 3px solid #011627;
+  outline-offset: 3px;
+}
+
 
 @media (max-width: 480px) {
   .cad-header {
@@ -197,24 +164,53 @@
     gap: 8px;
   }
 
-  .header-left-zone {
+  .cad-header .header-left-zone {
     gap: 8px;
   }
 
-  .header-center-zone {
-    gap: 6px;
-  }
-
-  .header-actions {
+  .cad-header .header-actions {
     gap: 8px;
   }
 
-  .action-btn {
+  .cad-header .action-btn {
     min-width: 0;
+    min-height: 44px;
     padding: 6px 10px;
+    font-size: 14px;
   }
 
-  .header-right-zone .export-stl-btn {
+  .cad-header .export-stl-btn {
     padding: 8px 12px;
   }
 }
+
+@media (max-width: 950px) {
+  .cad-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 12px;
+  }
+
+  .cad-header .header-left-zone {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .cad-header .header-right-zone {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .cad-header .header-center-zone {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-bottom: 24px;
+  }
+
+  .cad-header .save-status.is-visible {
+    left: 50%;
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+}
+
