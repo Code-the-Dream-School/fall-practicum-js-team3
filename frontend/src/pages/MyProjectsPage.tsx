@@ -11,6 +11,7 @@ import type { Project } from '../types/project.ts'
 import DeleteProjectDialog from '../components/DeleteProjectDialog.tsx'
 import DeleteSuccessDialog from '../components/DeleteSuccessDialog.tsx'
 import ProjectsFloorSketches, {
+  ProjectsHeadingSketches,
   ProjectsMobileSketchStrip,
 } from '../components/ProjectsFloorSketches.tsx'
 import './LandingPage.css'
@@ -214,6 +215,7 @@ export default function MyProjectsPage() {
               </h1>
               <p className='projects-intro'>Pick up where you left off.</p>
             </div>
+            <ProjectsHeadingSketches />
             <button
               type='button'
               className='projects-create-button'
