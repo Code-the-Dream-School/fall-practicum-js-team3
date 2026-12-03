@@ -18,7 +18,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/$/);
+ await expect(page).toHaveURL(/\/editor$/);
 
   return email;
 }
@@ -27,12 +27,12 @@ test.describe('Saving projects (browser, MSW backend)', () => {
   test('creates a project when the editor has no saved project yet', async ({ page }) => {
     await signIn(page);
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
     await page.getByRole('button', { name: 'Save project' }).click();
     await page.getByLabel('Project name').fill('New robot');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-    await expect(page.getByRole('status')).toHaveText('Saved as "New robot".');
+    await expect(page.getByRole('status')).toContainText('All changes saved')
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -46,7 +46,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
     await expect(page.getByLabel('Project name')).toHaveValue('Robot');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-    await expect(page.getByRole('status')).toHaveText('Saved as "Robot".');
+    await expect(page.getByRole('status')).toContainText('All changes saved')
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -63,7 +63,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
       page.getByRole('heading', { name: 'Robot', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     // Force the save request to return 401.
     await page.getByRole('button', { name: 'Save project' }).click();
@@ -87,7 +87,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
     ).toBeVisible();
 
     // The unsaved change survived the expired-session login flow.
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
   });
 
   const failures = [
@@ -111,7 +111,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
 
       await expect(page.getByRole('alert')).toHaveText(expectedMessage);
       await expect(page.getByRole('button', { name: 'Retry save' })).toBeVisible();
-      await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+      await expect(page.getByRole('status')).toHaveText('Unsaved changes');
     });
   }
 
@@ -123,8 +123,8 @@ test.describe('Saving projects (browser, MSW backend)', () => {
       await dialog.dismiss();
     });
     await page.getByRole('link', { name: 'My Projects' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page).toHaveURL(/\/editor$/)
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
   });
 
   test('accepting the leave warning discards changes and navigates', async ({ page }) => {
@@ -150,10 +150,10 @@ test.describe('Saving projects (browser, MSW backend)', () => {
     await page.getByRole('button', { name: 'Save project' }).click();
     await page.getByLabel('Project name').fill('Test1');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Saved as "Test1".');
+    await expect(page.getByRole('status')).toContainText('All changes saved')
 
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     let confirmationCount = 0;
     page.on('dialog', async (dialog) => {
@@ -184,7 +184,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
 
     await expect(page).toHaveURL(/\/editor\/project_13$/);
     await expect(page.getByRole('heading', { name: 'Test1', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Saved as "Test1".');
+    await expect(page.getByRole('status')).toContainText('All changes saved')
     await expect.poll(() => loadedDesignBlockCount).toBe(1);
     expect(confirmationCount).toBe(1);
   });

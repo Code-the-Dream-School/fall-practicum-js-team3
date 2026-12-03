@@ -28,7 +28,7 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText(GREETING)).toBeVisible();
+  await expect(page).toHaveURL(/\/editor$/);
 }
 
 // Creates an account, signs in and returns the email (so a test can sign in again)

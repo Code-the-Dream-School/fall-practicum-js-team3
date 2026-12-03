@@ -92,8 +92,8 @@ test.describe('Login and logout (browser, mock backend)', () => {
 
     await signIn(page, email, TEST_PASSWORD);
 
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByText(GREETING)).toBeVisible();
+    await expect(page).toHaveURL(/\/editor$/);
+    await expect(page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),).toBeVisible();
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   });
 
@@ -106,33 +106,50 @@ test.describe('Login and logout (browser, mock backend)', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('logging out returns to the landing page and closes the editor', async ({ page }) => {
-    const email = uniqueEmail();
-    await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
-    await signIn(page, email, TEST_PASSWORD);
-    await expect(page.getByText(GREETING)).toBeVisible();
+test('logging out returns to the landing page and Back cannot reopen the editor', async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
+  await signIn(page, email, TEST_PASSWORD);
 
-    await page.getByRole('button', { name: 'Log out' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Big ideas start with simple shapes.' }),
-    ).toBeVisible();
-    await expect(page.getByText(GREETING)).toBeHidden();
+  await expect(
+    page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+  ).toBeVisible();
 
-    // The browser's Back button goes to the main page, which must send the visitor to the landing page
-    await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Big ideas start with simple shapes.' }),
-    ).toBeVisible();
-    await expect(page.getByText(GREETING)).toBeHidden();
-  });
+  await page.getByRole('button', { name: 'Log out' }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Big ideas start with simple shapes.',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+  ).toBeHidden();
+
+  // Back must not restore the protected editor after logout.
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole('heading', { name: 'Welcome back' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+  ).toBeHidden();
+});
 
   test('a logged-in user can open My Projects from the header', async ({ page }) => {
     const email = uniqueEmail();
     await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
     await signIn(page, email, TEST_PASSWORD);
-    await expect(page.getByText(GREETING)).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+    ).toBeVisible();
+
 
     await page.getByRole('link', { name: 'My Projects' }).click();
 
@@ -186,13 +203,17 @@ test.describe('Login and logout (browser, mock backend)', () => {
     const email = uniqueEmail();
     await registerAccount(page, TEST_NAME, email, TEST_PASSWORD);
     await signIn(page, email, TEST_PASSWORD);
-    await expect(page.getByText(GREETING)).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Big ideas start with simple shapes.' }),
     ).toBeVisible();
-    await expect(page.getByText(GREETING)).toBeHidden();
+    await expect(
+      page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+    ).toBeHidden();
 
     const secondName = 'Second User';
     const secondEmail = uniqueEmail();
@@ -212,10 +233,14 @@ test.describe('Login and logout (browser, mock backend)', () => {
     await expect(page).toHaveURL(/\/login$/);
 
     await signIn(page, secondEmail, TEST_PASSWORD);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/editor$/);
 
-    await expect(page.getByText(`Hello, ${secondName}`)).toBeVisible();
-    await expect(page.getByText(GREETING)).toBeHidden();
+    await expect(
+      page.getByRole('img', { name: `Signed in as ${secondName}` }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: `Signed in as ${TEST_NAME}` }),
+    ).toBeHidden();
   });
 });
 
