@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { registerAndSignIn, fakeProjectsAnswer, restoreProjectsAnswer } from './browser-helpers';
+import {
+  registerAndSignIn, registerAccount, uniqueEmail, TEST_PASSWORD, fakeProjectsAnswer, restoreProjectsAnswer,
+} from './browser-helpers';
 
 // The 5 projects whose names contain "rob", in the order the mock server returns them
 const ROBOT_PROJECTS = ['Robot 2', 'Robot', 'ROBOT PARTY', 'Robot dog', 'Super robot arm'];
@@ -46,6 +48,44 @@ async function projectsRequestCount(page: Page) {
 }
 
 // ---------- States ----------
+
+test.describe('Creating a project from My Projects', () => {
+  async function signInAndOpenProjects(page: Page) {
+    const email = uniqueEmail();
+    await registerAccount(page, email);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(TEST_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'BlockCAD', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'My Projects' })).toBeVisible();
+  }
+
+  test('starts a new design after opening a saved project', async ({ page }) => {
+    await signInAndOpenProjects(page);
+    await page.getByRole('link', { name: 'Open project x', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'BlockCAD', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'My Projects' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Create new project' }).click();
+
+    await expect(page).toHaveURL(/\/editor$/);
+    await expect(page.getByRole('heading', { name: 'Untitled project' })).toBeVisible();
+  });
+
+  test('the empty-state action starts a new design', async ({ page }) => {
+    await signInAndOpenProjects(page);
+    await fakeProjectsAnswer(page, 200, { projects: [] });
+    await page.getByLabel('Search projects').fill('nothing');
+    await expect(page.getByRole('heading', { name: 'No projects found' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search' }).click();
+
+    await page.getByRole('button', { name: 'Create your first project' }).click();
+
+    await expect(page).toHaveURL(/\/editor$/);
+    await expect(page.getByRole('heading', { name: 'Untitled project' })).toBeVisible();
+  });
+});
 
 test.describe('My Projects page states (browser, mock backend)', () => {
   test('shows a loading message and then the 12 sample projects, newest first', async ({ page }) => {

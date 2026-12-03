@@ -219,7 +219,7 @@ export default function MyProjectsPage() {
             <button
               type='button'
               className='projects-create-button'
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/editor')}
             >
               <span aria-hidden='true'>+</span> Create new project
             </button>
@@ -306,7 +306,7 @@ export default function MyProjectsPage() {
               <button
                 type='button'
                 className='projects-create-button'
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/editor')}
               >
                 <span aria-hidden='true'>+</span> Create your first project
               </button>
