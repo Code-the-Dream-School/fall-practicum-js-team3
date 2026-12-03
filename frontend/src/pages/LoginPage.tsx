@@ -6,6 +6,9 @@
 */
 import { Link, useLocation } from 'react-router-dom'
 import LoginForm from '../components/auth/LoginForm'
+import './AuthPage.css'
+import LandingArt from '../components/landing/LandingArt'
+import LandingScatter from '../components/landing/LandingScatter'
 
 export default function LoginPage() {
   const location = useLocation()
@@ -14,12 +17,21 @@ export default function LoginPage() {
 
   return (
     <main className='auth-page'>
-      <h1>Welcome back</h1>
-      {justRegistered && <p role='status'>Account created. Please sign in.</p>}
-      <LoginForm />
-      <p>
-        New here? <Link to='/register'>Create account</Link>
-      </p>
+    <LandingScatter fill small />
+      <div className='auth-layout'>
+        <div className='auth-card'>
+          <h1>Welcome back</h1>
+          {justRegistered && <p role='status'>Account created. Please sign in.</p>}
+          <LoginForm />
+          <p>
+            New here? <Link to='/register'>Create account</Link>
+          </p>
+        </div>
+        <div className='auth-art auth-art-cat'>
+          <LandingArt part='cat' />
+          <p className='auth-motto'>Good to see you again!</p>
+        </div>
+      </div>
     </main>
   )
 }
