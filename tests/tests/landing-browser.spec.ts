@@ -65,5 +65,10 @@ test.describe('Landing page (browser, mock backend)', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: HEADLINE })).toBeVisible();
     await page.mouse.move(400, 400);
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.wheel(0, 50);
+      await page.waitForTimeout(100);
+    }
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 });

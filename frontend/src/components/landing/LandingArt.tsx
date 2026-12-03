@@ -5,13 +5,26 @@
   Only the pieces with a landing-* class move; LandingPage.css switches that off for
   visitors who ask for less motion.
 */
-export default function LandingArt() {
+// Which part of the picture to show. The viewBox crops the drawing to that part.
+const VIEW_BOXES = {
+  both: '0 0 370 250',
+  robot: '30 24 120 208',
+  cat: '196 100 176 132',
+}
+
+const LABELS = {
+  both: 'A friendly robot made of wooden blocks waves next to a wooden cat',
+  robot: 'A friendly robot made of wooden blocks waves',
+  cat: 'A wooden cat wags its tail',
+}
+
+export default function LandingArt({ part = 'both' }: { part?: 'both' | 'robot' | 'cat' }) {
   return (
     <svg
       className='landing-art'
-      viewBox='0 0 370 250'
+      viewBox={VIEW_BOXES[part]}
       role='img'
-      aria-label='A friendly robot made of wooden blocks waves next to a wooden cat'
+      aria-label={LABELS[part]}
     >
       <defs>
         <filter id='landing-wv' x='-10%' y='-10%' width='120%' height='120%' colorInterpolationFilters='sRGB'>
@@ -51,6 +64,8 @@ export default function LandingArt() {
           <stop offset='1' stopColor='#000000' stopOpacity='0.22' />
         </linearGradient>
       </defs>
+      {part !== 'cat' && (
+      <>
       <ellipse cx='95' cy='219' rx='62' ry='7' fill='#011627' fillOpacity='0.12' />
       <g className='landing-robot'>
       <path d='M67,178 L67,212 A11 5.5 0 0 0 89,212 L89,178 Z' fill='#6BA368' stroke='#6BA368' strokeWidth='1.6' strokeLinejoin='round' filter='url(#landing-wv)' /><path d='M67,178 L67,212 A11 5.5 0 0 0 89,212 L89,178 Z' fill='url(#landing-shade-v)' /><ellipse cx='78' cy='178' rx='11' ry='5.5' fill='#93C190' stroke='#93C190' strokeWidth='1.6' filter='url(#landing-wh)' />
@@ -68,6 +83,10 @@ export default function LandingArt() {
       <path d='M78,72 L95,38 L112,72 A17 6.5 0 0 1 78,72 Z' fill='#E71D36' stroke='#E71D36' strokeWidth='1.6' strokeLinejoin='round' filter='url(#landing-wv)' /><path d='M95,38 L112,72 A17 6.5 0 0 1 95,78.5 Z' fill='#B3132A' stroke='#B3132A' strokeWidth='1.6' strokeLinejoin='round' filter='url(#landing-wv)' />
       <circle cx='95' cy='37' r='6' fill='#08A4BD' stroke='#08A4BD' strokeWidth='1.6' filter='url(#landing-wv)' />
       </g>
+      </>
+      )}
+      {part !== 'robot' && (
+      <>
       <g className='landing-cat' transform='translate(194 95) scale(1.25)'>
       <ellipse cx='72' cy='101' rx='62' ry='6' fill='#011627' fillOpacity='0.12' />
       <path d='M86.5,72 L86.5,98 A5.5 2.8 0 0 0 97.5,98 L97.5,72 Z' fill='#B8763F' stroke='#B8763F' strokeWidth='1.6' strokeLinejoin='round' filter='url(#landing-wv)' /><path d='M86.5,72 L86.5,98 A5.5 2.8 0 0 0 97.5,98 L97.5,72 Z' fill='url(#landing-shade-v)' /><ellipse cx='92' cy='72' rx='5.5' ry='2.8' fill='#D2965F' stroke='#D2965F' strokeWidth='1.6' filter='url(#landing-wh)' />
@@ -83,6 +102,8 @@ export default function LandingArt() {
       <path d='M39.5,31 L46,12 L52.5,31 A6.5 2.5 0 0 1 39.5,31 Z' fill='#7A4A28' stroke='#7A4A28' strokeWidth='1.6' strokeLinejoin='round' filter='url(#landing-wv)' /><path d='M46,12 L52.5,31 A6.5 2.5 0 0 1 46,33.5 Z' fill='#5C3419' stroke='#5C3419' strokeWidth='1.6' strokeLinejoin='round' filter='url(#landing-wv)' />
       <g transform='translate(19 52) matrix(1 0.5 0 1 0 0)'><ellipse cx='-5.5' cy='-3' rx='2.2' ry='3' fill='#011627' /><ellipse cx='5.5' cy='-3' rx='2.2' ry='3' fill='#011627' /><circle cx='0' cy='3' r='2.6' fill='#3A2012' /><ellipse cx='0' cy='9' rx='2.4' ry='3.2' fill='#F28AA0' /></g>
       </g>
+      </>
+      )}
     </svg>
   )
 }
