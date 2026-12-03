@@ -52,8 +52,10 @@ const KEEP_CLEAR = [
   '.landing-about-intro',
   '.landing-card',
   '.landing-parents',
+  '.auth-card',
+  '.auth-motto',
 ].join(', ')
-const TEXT_ONLY = '.landing-about-title, .landing-about-intro, .landing-parents'
+const TEXT_ONLY = '.landing-about-title, .landing-about-intro, .landing-parents, .auth-motto'
 const GAP = 14
 const SIZE_MIN = 92
 const SIZE_RANGE = 48
@@ -61,6 +63,9 @@ const AREA_PER_SKETCH = 62000
 const CANDIDATES = 24
 const NEIGHBORS = 3
 const FILL_CANDIDATES = 400
+// Smaller sketches for the small holes that are left on the Login and Register pages
+const SMALL_MIN = 52
+const SMALL_RANGE = 28
 
 // A small random generator with a fixed start, so the same window size gives the same picture.
 function makeRandom(seed: number) {
@@ -89,18 +94,23 @@ function boxGap(box: Box, x: number, y: number, size: number) {
   return Math.hypot(dx, dy)
 }
 
-function scatter(width: number, height: number, boxes: Box[], fill: boolean): Piece[] {
+function scatter(width: number, height: number, boxes: Box[], fill: boolean, small: boolean): Piece[] {
   const random = makeRandom(7)
   const wanted = Math.max(6, Math.min(40, Math.round((width * height) / AREA_PER_SKETCH)))
   const pieces: Piece[] = []
 
   // Tries a number of random spots and keeps the one with the most room around it.
-  function addOne(tries: number) {
+  function addOne(
+    tries: number,
+    sizeMin = SIZE_MIN,
+    sizeRange = SIZE_RANGE,
+    minGap = fill ? 22 : 10,
+  ) {
     let best: Piece | null = null
     let bestGap = -1
     let bestNear: Piece[] = []
     for (let candidate = 0; candidate < tries; candidate++) {
-      const size = SIZE_MIN + random() * SIZE_RANGE
+      const size = sizeMin + random() * sizeRange
       // x may reach half a sketch past either side edge; y stays inside the first screen
       const x = -size / 2 + random() * (width - size) + random() * size
       const y = random() * (height - size)
@@ -124,7 +134,7 @@ function scatter(width: number, height: number, boxes: Box[], fill: boolean): Pi
         best = { kind: 'cube', x, y, size, turn: (random() - 0.5) * 40 }
       }
     }
-    if (!best || bestGap < (fill ? 22 : 10)) return
+    if (!best || bestGap < minGap) return
     // Pick a kind that the nearest neighbors do not have, and that is still rare overall.
     const nearKinds = bestNear.map((other) => other.kind)
     const free = KINDS.filter((kind) => !nearKinds.includes(kind))
@@ -142,6 +152,14 @@ function scatter(width: number, height: number, boxes: Box[], fill: boolean): Pi
       addOne(FILL_CANDIDATES)
       if (pieces.length === before) break
     }
+  if (small) {
+      // Then fill the small holes that are left, with smaller sketches.
+      for (let step = 0; step < 40; step++) {
+        const before = pieces.length
+        addOne(FILL_CANDIDATES, SMALL_MIN, SMALL_RANGE, 20)
+        if (pieces.length === before) break
+      }
+    }
     return pieces
   }
   for (let attempt = 0; pieces.length < wanted && attempt < wanted * 40; attempt++) {
@@ -153,7 +171,13 @@ function scatter(width: number, height: number, boxes: Box[], fill: boolean): Pi
   return pieces
 }
 
-export default function LandingScatter({ fill = false }: { fill?: boolean }) {
+export default function LandingScatter({
+  fill = false,
+  small = false,
+}: {
+  fill?: boolean
+  small?: boolean
+}) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [pieces, setPieces] = useState<Piece[]>([])
   const [layer, setLayer] = useState({ left: 0, width: 0, height: 0 })
@@ -184,11 +208,11 @@ export default function LandingScatter({ fill = false }: { fill?: boolean }) {
         }
       })
       setLayer({ left: -area.left, width, height: area.height })
-      setPieces(scatter(width, area.height, boxes, fill))
+      setPieces(scatter(width, area.height, boxes, fill, small))
     })
     observer.observe(hero)
     return () => observer.disconnect()
-  }, [fill])
+  }, [fill, small])
 
   return (
     <svg
