@@ -15,9 +15,9 @@ export function uniqueEmail() {
 
 // The fake accounts live in memory and start empty on every page load,
 // so each test creates its own account and only clicks links afterwards (no page.goto).
-export async function registerAccount(page: Page, email: string) {
+export async function registerAccount(page: Page, email: string, name = TEST_NAME) {
   await page.goto('/register');
-  await page.getByLabel('Name').fill(TEST_NAME);
+  await page.getByLabel('Name').fill(name);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
