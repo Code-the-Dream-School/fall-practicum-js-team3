@@ -3,7 +3,7 @@
 Automated tests for BlockCAD, written with [Playwright](https://playwright.dev) and TypeScript. There are two kinds:
 
 - **Browser tests**. Playwright opens the real app in Chromium and acts like a user: it opens pages, types, clicks and checks what is on the screen. They use a fake backend (MSW), so you do **not** need the real backend, a database or a `.env` file.
-- **API tests for authentication**. Playwright sends real requests to **your own local backend** and checks the answers. No browser window opens. They need the backend, your own database and a test user (see "API tests (authentication)" below).
+- **API tests for authentication and projects**. Playwright sends real requests to **your own local backend** and checks the answers. No browser window opens. They need the backend, your own database and a test user (see "API tests (authentication and projects)" below).
 
 ## Before you start
 
@@ -133,17 +133,17 @@ The browser test files import these from `tests/tests/browser-helpers.ts`:
 
 The file also exports the constants `TEST_NAME`, `TEST_PASSWORD` and `GREETING`. Playwright does not run `browser-helpers.ts` as a test, because the config runs only files that end with `-browser.spec.ts`.
 
-## API tests (authentication)
+## API tests (authentication and projects)
 
 > **Before you begin:** the API tests need your **own Neon (Postgres) database**, and a MongoDB that the backend can connect to. The browser tests need neither. Check that you have a Neon database before you start this section.
 
-These tests cover register, login, logout and the current user. They send real HTTP requests to **your own local backend** and check the answers. No browser window opens. They are in `tests/tests/auth-api.spec.ts` and `tests/tests/auth-register-api.spec.ts`.
+These tests cover register, login, logout, the current user and the projects endpoints (list, search, create, read, update, delete). They send real HTTP requests to **your own local backend** and check the answers. No browser window opens. They are in `tests/tests/auth-api.spec.ts`, `tests/tests/auth-register-api.spec.ts` and `tests/tests/projects-api.spec.ts` (shared setup helpers are in `tests/tests/api-helpers.ts`).
 
 The tests never use a shared server or anyone else's database. You need:
 
 - The backend running on your computer on port **8080**. The tests call `http://localhost:8080/api`.
 - Your own Postgres database. A free [Neon](https://neon.tech) account is enough.
-- A MongoDB database that the backend can connect to. The authentication tests do not use it, but the backend does not start without it.
+- A MongoDB database that the backend can connect to. The backend does not start without it. The authentication tests do not use it, but the projects tests save their projects in it and delete them afterwards. 
 - The `users` table in your Postgres database (step 2).
 - A test user in your Postgres database (step 4). **Without it, 3 tests fail with 401.**
 
@@ -227,6 +227,8 @@ You can also run `npm run test:api`. It is a shortcut for the same command (the 
 
 Expected result: every test passes, and the last line says `passed` with no failed tests.
 
+**Rate limit:** the backend allows **100 requests per 15 minutes** from one computer, and a full run of the API tests uses more than 70 of them. Restart the backend (Terminal 1: Ctrl+C, then start it again) before each full run, because this resets the counter. Without a restart, a second full run in a row can fail with status 429.
+
 This command runs only the API tests. The browser tests are a separate run: `npm run test:browser` (no backend needed).
 
 Optional, only when you need them:
@@ -255,29 +257,36 @@ npx playwright show-report                       # open the HTML report (Ctrl+C 
 - **Login** (`POST /api/auth/login`): success 200 with a token and the user, without the password hash; an unknown email gives 401 `INVALID_CREDENTIALS`; a wrong password gives 401 `INVALID_CREDENTIALS`; no password gives 422 `VALIDATION_ERROR`.
 - **Logout** (`POST /api/auth/logout`): a valid token gives 204; no token gives 401 `UNAUTHENTICATED`.
 - **Current user** (`GET /api/auth/user`): a valid token gives 200; no token gives 401; an invalid token gives 401.
+- **Projects list and search** (`GET /api/projects`): no token gives 401 `UNAUTHENTICATED`; a token gives 200 with `projects` and `pagination` (without `design`); another user does not see your projects; search finds a part of a name, ignores letter case, returns an empty list when nothing matches, and treats only spaces as no filter; the special characters `. ( ) * ? \` are searched as plain text (no 500 error); a repeated `search` parameter gives 400 `VALIDATION_ERROR`.
+- **Projects create, read, update and delete** (`/api/projects`): create gives 201 (no token gives 401; an empty name, a name of 101 characters or a missing `design` give 400 `VALIDATION_ERROR`; a name of 100 characters is accepted); read gives 200 with the design; update saves the new name (an empty name gives 400, a malformed id gives 400, an unknown id gives 404 `PROJECT_NOT_FOUND`); delete gives 204 and the project is gone (an unknown or malformed id gives 404 `PROJECT_NOT_FOUND`).
+- **Isolation between users**: another user gets 404 `PROJECT_NOT_FOUND` when reading, updating or deleting your project, and your project stays unchanged.
 
 Good to know about the backend:
 
 - The backend checks the **name before the email**. If both are already used, the answer is `USERNAME_ALREADY_TAKEN`. So each duplicate test duplicates only one field.
 - Errors have the form `{ "error": { "code": "...", "message": "..." } }`.
-- Not covered yet: a name longer than 50 characters, a password longer than 72 bytes, and a missing name or email on register.
+- A project needs a `design` object with `version: 1`, for example `{ "version": 1, "blocks": [] }`. Without it, create answers 400 `VALIDATION_ERROR`.
+- The projects list ignores `limit`, `offset` and `sort`: it always returns the first 20 projects, newest first. The tests do not cover them.
+- Emails are saved in lowercase, and a new login does not cancel older tokens.
+- Not covered yet (register): a name longer than 50 characters, a password longer than 72 bytes, and a missing name or email.
+- Not covered yet (projects): updating a design that contains real blocks, the size limit of 1 MB (413), and the limit of 500 blocks (409 `SHAPE_LIMIT_REACHED`).
 
 ### Cleaning up test data
 
-Every full run of the API tests adds a few users named `pw-...` to your Postgres database. You can delete them whenever you like. This does not delete `test-user`.
+Every full run of the API tests adds a few users to your Postgres database. Their names start with `pw-`, `owner-`, `other-`, `crud-owner-` or `crud-other-`. You can delete these users whenever you like. This does not delete `test-user`. The projects tests delete their own projects from MongoDB at the end, so there is nothing to clean up there.
 
 1. Open the Neon website and the project whose connection string you put in `POSTGRES_URI`.
 2. Open **SQL Editor** in the left menu.
 3. Look at the rows first:
 
    ```sql
-   SELECT username FROM users WHERE username LIKE 'pw-%';
+   SELECT username FROM users WHERE username LIKE ANY (ARRAY['pw-%', 'owner-%', 'other-%', 'crud-owner-%', 'crud-other-%']);
    ```
 
 4. If the list looks right, delete them:
 
    ```sql
-   DELETE FROM users WHERE username LIKE 'pw-%';
+   DELETE FROM users WHERE username LIKE ANY (ARRAY['pw-%', 'owner-%', 'other-%', 'crud-owner-%', 'crud-other-%']);
    ```
 
 ## Writing a new test
@@ -302,10 +311,12 @@ A browser test saved without `-browser` in its name would run with the API tests
 ### A new API test
 
 1. Use the `request` fixture and keep the test independent from the others.
-2. For a new user, create a unique name and email (see `newUser()` in `auth-register-api.spec.ts`).
+2. For a new user, use `createUser()` from `api-helpers.ts` (it registers, logs in, and checks both answers), or create a unique name and email (see `newUser()` in `auth-register-api.spec.ts`).
 3. For an endpoint that needs a login, log in first and then send ``headers: { Authorization: `Bearer ${token}` }``.
 4. Name the test after the result, for example `register with an invalid email returns 422 VALIDATION_ERROR`.
-5. The spec files start with `const API_URL = 'http://localhost:8080/api'`.
+5. The older spec files start with `const API_URL = 'http://localhost:8080/api'`; the newer ones import `API_URL` from `api-helpers.ts`.
+6. Check the status of every setup request (register, login, create project), so a broken setup fails with a clear message. The helpers in `api-helpers.ts` do this for you.
+7. The backend allows 100 requests per 15 minutes, so create users and projects once per `describe` block (in `beforeAll`) and share them, as `projects-api.spec.ts` does.
 
 ## Troubleshooting
 
@@ -324,7 +335,7 @@ API tests:
 - `ECONNREFUSED` or connection errors from the tests: the backend is not running on port 8080. Check Terminal 1, and check that `backend/.env` has `PORT=8080` (the example file says 5000).
 - Terminal 1 prints `MongoDB connection error: connect ECONNREFUSED 127.0.0.1:27017` and the server does not start: your `MONGO_URI` points to a MongoDB on your own computer, and none is running. Start your local MongoDB, or put the connection string of your MongoDB Atlas cluster in `MONGO_URI`.
 - Login, logout or current-user tests fail with 401: the test user from step 4 is missing.
-- Status 429: too many requests (rate limit). Wait a few minutes and run again.
+- Status 429: too many requests (rate limit). The backend allows 100 requests per 15 minutes from one computer, and a full run uses more than 70. Restart the backend (this resets the counter) or wait 15 minutes, and run again.
 - Status 500 `INTERNAL_ERROR` from the backend: `backend/.env` is missing or wrong (database connection or `JWT_SECRET`).
 - `npx` asks `Need to install the following packages: playwright` and `Ok to proceed? (y)`: you are in the wrong folder, where Playwright is not installed. Answer `n` and run `cd tests` first.
 - The report shows old results: you ran with `--reporter=line`. Run `npx playwright test` and then `npx playwright show-report`.
