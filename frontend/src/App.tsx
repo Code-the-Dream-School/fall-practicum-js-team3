@@ -11,8 +11,6 @@ import OpenProjectDialog from './components/OpenProjectDialog';
 import './App.css'
 
 function App() {
-  const [message, setMessage] = useState<string>('');
-  const [error, setError] = useState<string | null>(null);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isOpenDialogOpen, setIsOpenDialogOpen] = useState(false);
   const [blockToDelete, setBlockToDelete] = useState<number | null>(null);
@@ -30,16 +28,6 @@ function App() {
   const scaleBlock = useDesignStore((state) => state.scaleBlock);
   const rotateBlock = useDesignStore((state) => state.rotateBlock);
   const removeBlock = useDesignStore((state) => state.removeBlock);
-
-  useEffect(() => {
-    fetch('http://localhost:8080/api/hello')
-      .then((response) => {
-        if (!response.ok) throw new Error('Failed to fetch from backend');
-        return response.json();
-      })
-      .then((data: { message: string }) => setMessage(data.message))
-      .catch((err) => setError(err.message));
-  }, []);
 
   // Delete or Backspace opens the "Delete this shape?" window for the selected shape.
   // Backspace is needed because the "delete" key on a Mac sends Backspace, not Delete.
@@ -91,8 +79,6 @@ function App() {
           onTransformModeChange={setTransformMode}
         />
         <Viewport
-          error={error}
-          message={message}
           blocks={blocks}
           selectedBlockId={selectedBlockId}
           onSelectBlock={selectBlock}
