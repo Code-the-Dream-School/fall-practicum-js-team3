@@ -119,11 +119,23 @@ function Viewport({ error, message, blocks, selectedBlockId, onSelectBlock, onMo
     scene.add(transformHelper);
     transformControlsRef.current = transformControls;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-  
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(10, 10, 10);
+    // Soft general illumination.
+    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+
+    // Main light with asymmetric positioning.
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    directionalLight.position.set(5, 10, 7);
     scene.add(directionalLight);
+
+    // Secondary light for the opposite side.
+    const fillLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    fillLight.position.set(-7, 4, -3);
+    scene.add(fillLight);
+
+    // Back light helps define edges and surfaces.
+    const backLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    backLight.position.set(0, 10, -10);
+    scene.add(backLight);
 
     const grid = new THREE.GridHelper(30, 30, '#cbd5e1', '#e2e8f0');
     grid.position.y = 0; 
@@ -302,15 +314,14 @@ function Viewport({ error, message, blocks, selectedBlockId, onSelectBlock, onMo
         shapeColor.getHSL(hsl);
 
         hsl.l = hsl.l > 0.6
-          ? hsl.l - 0.3
-          : hsl.l + 0.3;
+          ? hsl.l - 0.8
+          : hsl.l + 0.8;
 
         shapeColor.setHSL(hsl.h, hsl.s, hsl.l);
       }
       
       const material = new THREE.MeshStandardMaterial({
         color: shapeColor,
-        roughness: 0.3,
       });
 
       const mesh = new THREE.Mesh(

@@ -1,0 +1,236 @@
+/*
+  AuthPage.css: styles for the Login and Register pages only.
+  Every rule starts with ".auth-page" or ".auth-" so nothing here can change another page.
+  The colors and the wood come from the landing page, so the whole site looks like one product.
+*/
+
+/* The editor's global CSS locks html, body and #root to the window height with overflow hidden.
+   While a Login or Register page is on screen, let the page grow and scroll (a phone in
+   landscape is shorter than the form). Other pages are not touched. */
+html:has(.auth-page),
+body:has(.auth-page),
+#root:has(.auth-page) {
+  width: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/* the yellow floor, the same color as on the landing page */
+html:has(.auth-page),
+body:has(.auth-page),
+#root:has(.auth-page) {
+  background: #fff1bb;
+}
+
+.auth-page {
+  --auth-navy: #011627;
+  --auth-soft: #2b4257;
+
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100vh - 72px);
+  box-sizing: border-box;
+  padding: 48px 24px;
+  color: var(--auth-navy);
+  font-family: Inter, system-ui, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* The wood grain: one see-through picture over the floor. It lies over the sketches, so they
+   look like they are under the wood, as on the landing page. It covers only this page area,
+   so the Header above it is not touched. */
+.auth-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('../assets/landing/wood-grain.svg') center / cover no-repeat;
+}
+
+/* ---------- layout: the card on the left, the character on the right ---------- */
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ---------- the white card ---------- */
+.auth-card {
+  box-sizing: border-box;
+  padding: 32px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(1, 22, 39, 0.08);
+}
+
+.auth-card h1 {
+  margin: 0 0 16px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---------- the form inside the card ---------- */
+.auth-card .form-field {
+  margin: 0 0 20px;
+}
+
+.auth-card label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* a strong gray-blue border, so the empty boxes are easy to see on white */
+.auth-card input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 2px solid #738898;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--auth-navy);
+  font: inherit;
+}
+
+.auth-card input::placeholder {
+  color: #5e7183;
+}
+
+.auth-card input:focus-visible {
+  outline: 3px solid #08a4bd;
+  outline-offset: 2px;
+}
+
+/* a wrong field gets a red border; the message under it is dark red */
+.auth-card input[aria-invalid='true'] {
+  border-color: #b3132a;
+}
+
+.auth-card .form-error {
+  margin: 6px 0 0;
+  color: #b3132a;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* the main button: red pill, white text, like on the landing page */
+.auth-card button[type='submit'] {
+  width: 100%;
+  height: 56px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 999px;
+  background: #e71d36;
+  color: #ffffff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-card button[type='submit']:hover:not(:disabled) {
+  background: #b3132a;
+}
+
+.auth-card button[type='submit']:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* the sentence and link under the form */
+.auth-card p {
+  margin: 20px 0 0;
+  color: var(--auth-soft);
+  text-align: center;
+}
+
+.auth-card a {
+  color: #067a8e;
+  font-weight: 600;
+}
+
+.auth-card a:hover {
+  color: var(--auth-navy);
+}
+
+/* ---------- the character on the right ---------- */
+.auth-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* the robot is tall and narrow, the cat is wide, so each gets its own size */
+.auth-art-robot .landing-art {
+  width: auto;
+  max-width: 100%;
+  height: 420px;
+}
+
+.auth-art-cat .landing-art {
+  width: min(100%, 440px);
+  height: auto;
+}
+
+.auth-motto {
+  margin: 0;
+  color: var(--auth-soft);
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Login: the cat stands just above the motto, and the motto ends level with the bottom of the card */
+@media (min-width: 761px) {
+  .auth-layout .auth-art-cat {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  /* was 440px */
+  .auth-layout .auth-art-cat .landing-art {
+    width: min(100%, 360px);
+  }
+
+  .auth-layout .auth-art-cat .auth-motto {
+    margin-bottom: 0;
+  }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 760px) {
+  .auth-page {
+    padding: 24px 16px;
+    min-height: calc(100vh - 64px);
+  }
+
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* on a narrow window the card stays a comfortable width, centered */
+  .auth-card {
+    width: 100%;
+    max-width: 520px;
+    justify-self: center;
+  }
+
+  /* the characters hide on a phone, so the form comes first and is easy to reach */
+  .auth-art {
+    display: none;
+  }
+}
