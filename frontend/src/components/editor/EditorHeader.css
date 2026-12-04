@@ -38,53 +38,6 @@
   width: auto;
 }
 
-/* ---------- User controls ---------- */
-
-.editor-user-controls {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-/* ---------- User initials ---------- */
-
-.editor-user-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--editor-header-teal-dark);
-  color: var(--editor-header-white);
-  font-size: 16px;
-  font-weight: 600;
-  user-select: none;
-}
-
-/* ---------- Log out button ---------- */
-
-.editor-logout-btn {
-  min-height: 44px;
-  padding: 8px 24px;
-  border: 2px solid var(--editor-header-navy);
-  border-radius: 999px;
-  background: var(--editor-header-white);
-  color: var(--editor-header-navy);
-  font-family: inherit;
-  font-size: 18px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  box-sizing: border-box;
-  transition: background-color 0.15s ease;
-}
-
-.editor-logout-btn:hover {
-  background: var(--editor-header-cream);
-}
-
 /* ---------- Keyboard accessibility ---------- */
 
 .editor-header a:focus-visible,
@@ -106,18 +59,4 @@
     height: 34px;
   }
 
-  .editor-user-controls {
-    gap: 8px;
-  }
-
-  .editor-user-avatar {
-    width: 36px;
-    height: 36px;
-    font-size: 14px;
-  }
-
-  .editor-logout-btn {
-    padding: 8px 16px;
-    font-size: 15px;
-  }
 }

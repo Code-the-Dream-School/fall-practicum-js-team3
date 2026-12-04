@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../hooks/useAuthStore'
 import logo from '../assets/landing/blockcad-logo.png'
+import AccountControls from './AccountControls'
 import './Header.css'
 
 export default function Header() {
@@ -35,10 +36,6 @@ export default function Header() {
             <Link to='/projects' aria-current={isProjectsPage ? 'page' : undefined}>
               My Projects
             </Link>
-            <span className='app-header-greeting'>Hello, {user.name}</span>
-            <button type='button' onClick={handleLogout}>
-              Log out
-            </button>
           </>
         ) : (
           !isLoading && (
@@ -65,12 +62,13 @@ export default function Header() {
 
       {user && (
         <>
+          <AccountControls name={user.name} onLogout={handleLogout} />
           <button
             type='button'
             className='app-header-menu-button'
-            aria-label='Open account menu'
+            aria-label='Open navigation menu'
             aria-expanded={isMenuOpen}
-            aria-controls='app-account-menu'
+            aria-controls='app-main-menu'
             onClick={() => setIsMenuOpen((open) => !open)}
           >
             <span aria-hidden='true' />
@@ -78,8 +76,7 @@ export default function Header() {
             <span aria-hidden='true' />
           </button>
           {isMenuOpen && (
-            <nav className='app-account-menu' id='app-account-menu' aria-label='Account'>
-              <span className='app-account-menu-greeting'>Hello, {user.name}</span>
+            <nav className='app-account-menu' id='app-main-menu' aria-label='Main'>
               <Link
                 to='/projects'
                 aria-current={isProjectsPage ? 'page' : undefined}

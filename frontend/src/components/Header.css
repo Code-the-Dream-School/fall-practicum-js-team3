@@ -77,12 +77,6 @@
   background: #011627;
 }
 
-.app-header-greeting {
-  padding: 0 8px;
-  color: #2b4257;
-  font-size: 16px;
-}
-
 .app-header-error {
   max-width: 420px;
   color: #b3132a;
@@ -131,10 +125,6 @@
     padding: 0 14px;
   }
 
-  .app-header-greeting {
-    display: none;
-  }
-
   .app-header-menu-button {
     display: flex;
     width: 42px;
@@ -173,12 +163,6 @@
     border-radius: 16px;
     background: #fff;
     box-shadow: 0 4px 18px rgb(1 22 39 / 16%);
-  }
-
-  .app-account-menu-greeting {
-    padding: 8px 14px;
-    color: #2b4257;
-    font-size: 15px;
   }
 
   .app-account-menu a,

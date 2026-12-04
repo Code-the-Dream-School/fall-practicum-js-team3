@@ -150,7 +150,7 @@ export default function MyProjectsPage() {
           setIsSessionExpired(true)
           setProjects([])
         } else {
-          setErrorMessage('Could not load your projects. Please try again.')
+          setErrorMessage('Please check your connection or try again shortly.')
         }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false)
