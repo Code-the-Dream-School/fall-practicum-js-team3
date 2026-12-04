@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { registerAndSignIn, fakeProjectsAnswer, restoreProjectsAnswer } from './browser-helpers';
+import {
+  registerAndSignIn, registerAccount, uniqueEmail, TEST_PASSWORD, fakeProjectsAnswer, restoreProjectsAnswer,
+} from './browser-helpers';
 
 // The 5 projects whose names contain "rob", in the order the mock server returns them
 const ROBOT_PROJECTS = ['Robot 2', 'Robot', 'ROBOT PARTY', 'Robot dog', 'Super robot arm'];
@@ -16,6 +18,20 @@ async function openMyProjectsWithFullList(page: Page) {
   await registerAndSignIn(page);
   await openMyProjects(page);
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(12);
+}
+
+async function signInWithoutGreeting(page: Page, name?: string) {
+  const email = uniqueEmail();
+  await registerAccount(page, email, name);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+async function signInAndOpenProjects(page: Page, name?: string) {
+  await signInWithoutGreeting(page, name);
+  await page.getByRole('link', { name: 'BlockCAD', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'My Projects' })).toBeVisible();
 }
 
 function projectLinks(page: Page) {
@@ -47,6 +63,59 @@ async function projectsRequestCount(page: Page) {
 
 // ---------- States ----------
 
+test('uses the same short browser title on the editor and projects pages', async ({ page }) => {
+  await signInAndOpenProjects(page);
+  await expect(page).toHaveTitle('BlockCAD');
+
+  await page.getByRole('link', { name: 'Open project x', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/project_11$/);
+  await expect(page).toHaveTitle('BlockCAD');
+});
+
+test('shows the editor initials in the projects greeting', async ({ page }) => {
+  await signInAndOpenProjects(page, 'Ashley Cherry');
+  const projectAvatar = page.getByRole('img', { name: 'Signed in as Ashley Cherry' });
+  await expect(projectAvatar).toHaveText('AC');
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(projectAvatar).toBeVisible();
+  await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await expect(page.getByRole('link', { name: 'My Projects' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Open project x', exact: true }).click();
+  const editorAvatar = page.getByRole('img', { name: 'Signed in as Ashley Cherry' });
+  await expect(editorAvatar).toHaveText('AC');
+});
+
+test.describe('Creating a project from My Projects', () => {
+  test('starts a new design after opening a saved project', async ({ page }) => {
+    await signInAndOpenProjects(page);
+    await page.getByRole('link', { name: 'Open project x', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'BlockCAD', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'My Projects' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Create new project' }).click();
+
+    await expect(page).toHaveURL(/\/editor$/);
+    await expect(page.getByRole('heading', { name: 'Untitled project' })).toBeVisible();
+  });
+
+  test('the empty-state action starts a new design', async ({ page }) => {
+    await signInAndOpenProjects(page);
+    await fakeProjectsAnswer(page, 200, { projects: [] });
+    await page.getByLabel('Search projects').fill('nothing');
+    await expect(page.getByRole('heading', { name: 'No projects found' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search' }).click();
+
+    await page.getByRole('button', { name: 'Create your first project' }).click();
+
+    await expect(page).toHaveURL(/\/editor$/);
+    await expect(page.getByRole('heading', { name: 'Untitled project' })).toBeVisible();
+  });
+});
+
 test.describe('My Projects page states (browser, mock backend)', () => {
   test('shows a loading message and then the 12 sample projects, newest first', async ({ page }) => {
     await registerAndSignIn(page);
@@ -73,11 +142,12 @@ test.describe('My Projects page states (browser, mock backend)', () => {
   });
 
   test('a server error shows a message with Try again, and Try again loads the list', async ({ page }) => {
-    await registerAndSignIn(page);
+    await signInWithoutGreeting(page);
     await fakeProjectsAnswer(page, 500, { error: { code: 'SERVER_ERROR', message: 'Server error' } });
     await openMyProjects(page);
 
-    await expect(page.getByRole('alert')).toContainText('Could not load your projects. Please try again.');
+    await expect(page.getByRole('heading', { name: 'Could not load your projects' })).toBeVisible();
+    await expect(page.getByText('Please check your connection or try again shortly.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
 
