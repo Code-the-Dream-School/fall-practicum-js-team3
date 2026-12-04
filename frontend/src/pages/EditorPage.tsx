@@ -26,6 +26,9 @@ export default function EditorPage() {
   const token = useAuthStore((state) => state.token);
   const fromJSON = useDesignStore((state) => state.fromJSON);
   const markSaved = useDesignStore((state) => state.markSaved);
+  const isDirty = useDesignStore((state) => state.isDirty);
+
+  const preserveUnsavedDesign = Boolean(location.state?.preserveUnsavedDesign);
 
   // Changing this number runs the loading again (the "Try again" button)
   const [attempt, setAttempt] = useState(0);
@@ -33,10 +36,19 @@ export default function EditorPage() {
 
   // One key per project and attempt. Until an answer arrives for the current key, we are loading
   const requestKey = `${id}-${attempt}-${location.key}`;
-  const loadState: LoadState = result?.key === requestKey ? result.state : 'loading';
+
+  const preserveCurrentDesign = preserveUnsavedDesign && isDirty;
+
+  const loadState: LoadState = preserveCurrentDesign
+    ? 'ready'
+    : result?.key === requestKey
+      ? result.state
+      : 'loading';
 
   useEffect(() => {
     if (!id || !token) return;
+    if (preserveCurrentDesign) return;
+
     const controller = new AbortController();
 
     fetchProject(token, id, controller.signal)
@@ -57,7 +69,7 @@ export default function EditorPage() {
       });
 
     return () => controller.abort();
-  }, [id, token, requestKey, fromJSON, markSaved]);
+  }, [id, token, requestKey, fromJSON, markSaved, preserveCurrentDesign]);
 
   if (loadState === 'loading') {
     return (

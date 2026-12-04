@@ -159,14 +159,19 @@ test.describe('My Projects page states (browser, mock backend)', () => {
     await expect(page.getByRole('alert')).toBeHidden();
   });
 
-  test('an expired session shows a message with a Sign in again link', async ({ page }) => {
+  test('an expired session redirects to login', async ({ page }) => {
     await registerAndSignIn(page);
-    await fakeProjectsAnswer(page, 401, { error: { code: 'UNAUTHORIZED', message: 'Session expired' } });
-    await openMyProjects(page);
 
-    await expect(page.getByText('Your session has expired.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/login');
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
+    await fakeProjectsAnswer(page, 401, {
+      error: { code: 'UNAUTHORIZED', message: 'Session expired' },
+    });
+
+    await page.getByRole('link', { name: 'My Projects' }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByRole('heading', { name: 'Welcome back' }),
+    ).toBeVisible();
   });
 });
 
@@ -279,8 +284,9 @@ test.describe('Saving a project (browser, mock backend)', () => {
     await registerAndSignIn(page);
 
     // Build something, so there is a design to save
+    await expect(page).toHaveURL(/\/editor$/);
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByText('Unsaved changes.')).toBeVisible();
+    await expect(page.getByText('Unsaved changes')).toBeVisible();
 
     // Save it. The Save project button in the top bar opens the dialog; the Save button is inside the dialog.
     await page.getByRole('button', { name: 'Save project' }).click();
@@ -290,7 +296,7 @@ test.describe('Saving a project (browser, mock backend)', () => {
     await dialog.getByRole('button', { name: 'Save' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByText(`Saved as "${projectName}".`)).toBeVisible();
+    await expect(page.getByText('All changes saved')).toBeVisible();
 
     // The new project is in the list, and it is the newest one, so it comes first
     await openMyProjects(page);

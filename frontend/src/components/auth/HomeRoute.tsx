@@ -6,6 +6,7 @@
     check failed (connection or server problem) it shows nothing, the same as ProtectedRoute.
   ProtectedRoute is not used for "/", because it would send a visitor to /login.
 */
+import { Navigate, useLocation } from 'react-router-dom'
 import App from '../../App.tsx'
 import LandingPage from '../../pages/LandingPage.tsx'
 import { useAuthStore } from '../../hooks/useAuthStore.ts'
@@ -15,7 +16,22 @@ export default function HomeRoute() {
   const user = useAuthStore((state) => state.user)
   const isLoading = useAuthStore((state) => state.isLoading)
   const sessionError = useAuthStore((state) => state.sessionError)
+  const sessionExpired = useAuthStore((state) => state.sessionExpired)
   const showLanding = useShowLanding()
+  const location = useLocation()
+
+  if (sessionExpired) {
+    return (
+      <Navigate
+        to='/login'
+        state={{
+          from: location,
+          preserveUnsavedDesign: true,
+        }}
+        replace
+      />
+    )
+  }
 
   if (showLanding) return <LandingPage />
   if (isLoading) return <p>Authenticating...</p>
