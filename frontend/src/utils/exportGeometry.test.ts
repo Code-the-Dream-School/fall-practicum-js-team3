@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import type { Block, BlockType } from '../types/project';
+import type { Block } from '../types/project';
 import { buildExportGroup, toPrintSpace } from './exportGeometry';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 
@@ -16,7 +16,7 @@ function makeBlock(overrides: Partial<Block> = {}): Block {
     };
 }
 
-// Size and corners of everything in the group. Measures real vertices.
+// Size and corners of everything in the group, measured from the real vertices.
 function boundsOf(group: THREE.Group) {
     const box = new THREE.Box3().setFromObject(group, true);
     return { box, size: box.getSize(new THREE.Vector3()) };
@@ -38,15 +38,19 @@ describe('buildExportGroup', () => {
         expect(group.children.every((child) => child instanceof THREE.Mesh)).toBe(true);
     });
 
-    it('builds every shape type with real geometry', () => {
-        const types: BlockType[] = ['cube', 'sphere', 'cylinder', 'cone', 'pyramid', 'torus'];
+    it.each([
+        ['cube', [1, 1, 1]],
+        ['sphere', [1.2, 1.2, 1.2]],
+        ['cylinder', [1, 1.2, 1]],
+        ['cone', [1.2, 1.2, 1.2]],
+        ['pyramid', [1.4, 1.2, 1.4]],
+        ['torus', [1.1, 1.1, 0.3]],
+    ] as const)('gives a %s its expected size', (type, [x, y, z]) => {
+        const { size } = boundsOf(buildExportGroup([makeBlock({ type })]));
 
-        types.forEach((type) => {
-            const { size } = boundsOf(buildExportGroup([makeBlock({ type })]));
-            expect(size.x).toBeGreaterThan(0);
-            expect(size.y).toBeGreaterThan(0);
-            expect(size.z).toBeGreaterThan(0);
-        });
+        expect(size.x).toBeCloseTo(x, 4);
+        expect(size.y).toBeCloseTo(y, 4);
+        expect(size.z).toBeCloseTo(z, 4);
     });
 
     it('puts the bottom of a shape at block.position.y', () => {
@@ -145,7 +149,7 @@ describe('toPrintSpace', () => {
     });
 
     it('reads rotation as radians', () => {
-        // A cube turned 45 degrees about the vertical axis is about 14.14 mm across. b/c sqrt 2 
+        // A cube turned 45 degrees about the vertical axis is about 14.14 mm across (b/c 10 x the square root of 2).
         const { size } = printed([makeBlock({ rotation: { x: 0, y: Math.PI / 4, z: 0 } })]);
 
         expect(size.x).toBeCloseTo(14.142, 2);
@@ -175,6 +179,25 @@ describe('STL generation', () => {
     const exportBinary = (blocks: Block[]) =>
         new STLExporter().parse(toPrintSpace(buildExportGroup(blocks)), { binary: true });
 
+    // Smallest and largest x, y and z over every vertex in a binary STL.
+    const stlBounds = (stl: DataView) => {
+        const min = [Infinity, Infinity, Infinity];
+        const max = [-Infinity, -Infinity, -Infinity];
+        const triangles = stl.getUint32(80, true);
+
+        for (let i = 0; i < triangles; i++) {
+            const start = 84 + i * 50 + 12; // skip the 12-byte normal
+            for (let vertex = 0; vertex < 3; vertex++) {
+                for (let axis = 0; axis < 3; axis++) {
+                    const value = stl.getFloat32(start + vertex * 12 + axis * 4, true);
+                    min[axis] = Math.min(min[axis], value);
+                    max[axis] = Math.max(max[axis], value);
+                }
+            }
+        }
+        return { min, max };
+    };
+
     it('turns a cube into 12 triangles', () => {
         const stl = exportBinary([makeBlock()]);
 
@@ -190,5 +213,29 @@ describe('STL generation', () => {
         ]);
 
         expect(two.getUint32(80, true)).toBe(one.getUint32(80, true) * 2);
+    });
+
+    it('writes the size and position into the vertices', () => {
+        const { min, max } = stlBounds(
+            exportBinary([makeBlock({ position: { x: 3, y: 0, z: 0 }, scale: 2 })]),
+        );
+
+        expect(min[0]).toBeCloseTo(20, 3);
+        expect(max[0]).toBeCloseTo(40, 3);
+        expect(min[1]).toBeCloseTo(-10, 3);
+        expect(max[1]).toBeCloseTo(10, 3);
+        expect(min[2]).toBeCloseTo(0, 3);
+        expect(max[2]).toBeCloseTo(20, 3);
+    });
+
+    it('writes the rotation into the vertices', () => {
+        const { min, max } = stlBounds(
+            exportBinary([makeBlock({ rotation: { x: 0, y: Math.PI / 4, z: 0 } })]),
+        );
+
+        expect(max[0]).toBeCloseTo(7.071, 2);
+        expect(min[0]).toBeCloseTo(-7.071, 2);
+        expect(min[2]).toBeCloseTo(0, 3);
+        expect(max[2]).toBeCloseTo(10, 3);
     });
 });
