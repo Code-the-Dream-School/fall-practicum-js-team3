@@ -8,8 +8,6 @@ import { createGeometry, placeMesh } from '../utils/blockGeometry';
 
 
 interface ViewportProps {
-  error: string | null;
-  message: string;
   blocks: Block[];                    
   selectedBlockId: number | null;     
   onSelectBlock: (id: number | null) => void;
@@ -20,7 +18,8 @@ interface ViewportProps {
   transformMode: 'translate' | 'rotate';
 }
 
-function Viewport({ error, message, blocks, selectedBlockId, onSelectBlock, onMoveBlock, onScaleBlock, onRotateBlock, onRequestDeleteBlock, transformMode,}: ViewportProps) {
+function Viewport({ blocks, selectedBlockId, onSelectBlock, onMoveBlock, onScaleBlock, onRotateBlock, onRequestDeleteBlock, transformMode,}: ViewportProps) {
+
   // Create an anchor point reference for our 3D container element
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -355,13 +354,7 @@ function Viewport({ error, message, blocks, selectedBlockId, onSelectBlock, onMo
             </p>
           </div>
       ) : (
-        <div ref={containerRef} className="canvas-wrapper">
-          <div className="canvas-connection-overlay">
-            <h2>Frontend Test Node</h2>
-            {error && <p className="error-text">{error}</p>}
-            {!error && (<p className="message-text">API Payload: <strong>{message}</strong></p>)}
-          </div>
-        </div>
+        <div ref={containerRef} className="canvas-wrapper" />
       )}
       </main>
     );

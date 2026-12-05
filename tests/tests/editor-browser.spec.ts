@@ -1,5 +1,52 @@
 import { test, expect, type Page } from '@playwright/test';
-import { registerAndSignIn, signIn, fakeProjectsAnswer, restoreProjectsAnswer } from './browser-helpers';
+import {
+  registerAndSignIn, registerAccount, signIn, uniqueEmail, TEST_PASSWORD,
+  fakeProjectsAnswer, restoreProjectsAnswer,
+} from './browser-helpers';
+
+async function signInToEditor(page: Page) {
+  const email = uniqueEmail();
+  await registerAccount(page, email);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Save project' })).toBeVisible();
+}
+
+test.describe('Editor viewport', () => {
+  test('shows the interactive canvas without the debug overlay or hello request', async ({ page }) => {
+    const helloRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/hello') helloRequests.push(request.url());
+    });
+
+    await signInToEditor(page);
+    await expect(page.locator('.canvas-wrapper canvas')).toBeVisible();
+    await expect(page.getByText('Frontend Test Node')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cube' }).click();
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
+    await page.getByRole('button', { name: /Rotate/ }).click();
+    await expect(page.getByRole('button', { name: /Rotate/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(helloRequests).toEqual([]);
+  });
+
+  test('shows the WebGL error when the renderer cannot initialize', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        value(type: string, ...args: unknown[]) {
+          if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+          return Reflect.apply(original, this, [type, ...args]);
+        },
+      });
+    });
+
+    await signInToEditor(page);
+    const alert = page.getByRole('alert');
+    await expect(alert.getByRole('heading', { name: '3D Canvas Unavailable' })).toBeVisible();
+    await expect(alert).toContainText('Your browser or device could not initialize WebGL.');
+  });
+});
 
 // Opens the Save dialog from the top bar and returns it
 async function openSaveDialog(page: Page) {
@@ -67,7 +114,7 @@ test.describe('Save dialog (browser, mock backend)', () => {
     await dialog.getByRole('button', { name: 'Save' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByText('Saved as "Retry robot".')).toBeVisible();
+    await expect(page.getByText('All changes saved')).toBeVisible();
   });
 });
 
@@ -76,7 +123,7 @@ test.describe('Editor after logout (browser, mock backend)', () => {
     const email = await registerAndSignIn(page);
 
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByText('Unsaved changes.')).toBeVisible();
+    await expect(page.getByText('Unsaved changes')).toBeVisible();
 
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -86,7 +133,7 @@ test.describe('Editor after logout (browser, mock backend)', () => {
     await expect(page.getByRole('button', { name: 'Save project' })).toBeVisible();
     
     // The design of the previous visit is gone
-    await expect(page.getByText('Unsaved changes.')).toHaveCount(0);
+    await expect(page.getByText('Unsaved changes')).toHaveCount(0);
   });
 });
 
@@ -121,7 +168,7 @@ test('loads and saves legacy blocks with missing and existing rotations', async 
   await page.getByRole('link', { name: 'x', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
   await expect(page.locator('.canvas-wrapper canvas')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Saved as "x".');
+  await expect(page.getByRole('status')).toContainText('All changes saved');
 
   await restoreProjectsAnswer(page);
   await page.getByRole('button', { name: 'Cube' }).click();
@@ -135,11 +182,11 @@ test('loads and saves legacy blocks with missing and existing rotations', async 
   expect(saved.design.blocks.map((block) => block.rotation)).toEqual([
     { x: 0, y: 0, z: 0 }, rotation, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 },
   ]);
-  await expect(page.getByRole('status')).toHaveText('Saved as "x".');
+  await expect(page.getByRole('status')).toContainText('All changes saved');
 
   await page.getByRole('link', { name: 'My Projects' }).click();
   await page.getByRole('link', { name: 'x', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Saved as "x".');
+  await expect(page.getByRole('status')).toContainText('All changes saved');
   await expect(page.locator('.canvas-wrapper canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Cube' }).click();
   await page.getByRole('button', { name: 'Save project' }).click();
@@ -163,7 +210,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     await registerAndSignIn(page);
     await openProjectFromMyProjects(page, 'x');
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     let confirmationCount = 0;
     page.on('dialog', async (dialog) => {
@@ -178,7 +225,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
 
     await expect(page).toHaveURL(/\/editor\/project_3$/);
     await expect(page.getByRole('heading', { name: 'Rocket ship', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Saved as "Rocket ship".');
+    await expect(page.getByRole('status')).toContainText('All changes saved');
     expect(confirmationCount).toBe(0);
   });
 
@@ -186,7 +233,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     await registerAndSignIn(page);
     await openProjectFromMyProjects(page, 'x');
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     let confirmationCount = 0;
     page.on('dialog', async (dialog) => {
@@ -202,7 +249,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     await expect(page).toHaveURL(/\/editor\/project_11$/);
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Saved as "x".');
+    await expect(page.getByRole('status')).toContainText('All changes saved');
     expect(confirmationCount).toBe(0);
   });
 
@@ -210,7 +257,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     await registerAndSignIn(page);
     await openProjectFromMyProjects(page, 'x');
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     await page.getByRole('button', { name: 'Load project' }).click();
     const dialog = page.getByRole('dialog');
@@ -219,7 +266,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
 
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
   });
 
   test('browser Forward asks before discarding changes after loading a project', async ({ page }) => {
@@ -234,7 +281,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     const warning = page.waitForEvent('dialog');
     await page.evaluate(() => history.forward());
@@ -244,7 +291,7 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
 
     await expect(page).toHaveURL(/\/editor\/project_11$/);
     await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
 
     await page.getByRole('button', { name: 'Save project' }).click();
     const saveResponse = page.waitForResponse((response) =>
@@ -254,10 +301,10 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     const savedProject = await (await saveResponse).json() as { design: { blocks: { type: string }[] } };
     expect(savedProject.design.blocks).toHaveLength(9);
     expect(savedProject.design.blocks[8].type).toBe('cube');
-    await expect(page.getByRole('status')).toHaveText('Saved as "x".');
+    await expect(page.getByRole('status')).toContainText('All changes saved');
 
     await page.getByRole('button', { name: 'Cube' }).click();
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes.');
+    await expect(page.getByRole('status')).toHaveText('Unsaved changes');
     const nextWarning = page.waitForEvent('dialog');
     await page.evaluate(() => history.forward());
     const nextConfirmation = await nextWarning;
@@ -265,6 +312,6 @@ test.describe('Loading a project with unsaved changes (browser, mock backend)', 
     await nextConfirmation.accept();
     await expect(page).toHaveURL(/\/editor\/project_3$/);
     await expect(page.getByRole('heading', { name: 'Rocket ship', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Saved as "Rocket ship".');
+    await expect(page.getByRole('status')).toContainText('All changes saved');
   });
 });

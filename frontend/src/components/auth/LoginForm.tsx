@@ -4,7 +4,8 @@
   What it does:
   1. Checks that both fields are filled in.
   2. Calls login() from the auth store, which sends the credentials to the backend.
-  3. On success, sends the user to the main page.
+  3. On success, returns the user to the page they originally requested,
+     or sends them to the main page if there is no saved destination.
   4. On failure, shows one message under the form. For a wrong login it never says
      whether the email or the password was wrong.
 */
@@ -20,7 +21,19 @@ interface LoginFormValues {
   password: string
 }
 
-export default function LoginForm() {
+interface LoginFormProps {
+  from?: {
+    pathname: string
+    search?: string
+    hash?: string
+  }
+  preserveUnsavedDesign?: boolean
+}
+
+export default function LoginForm({
+  from,
+  preserveUnsavedDesign,
+}: LoginFormProps) {
   const navigate = useNavigate()
   const login = useAuthStore((state) => state.login)
   const {
@@ -33,7 +46,14 @@ export default function LoginForm() {
   async function submitLogin({ email, password }: LoginFormValues) {
     try {
       await login({ email: email.trim(), password })
-      navigate('/editor', { replace: true })
+      const destination = from
+        ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
+        : '/editor'
+
+      navigate(destination, {
+        replace: true,
+        state: { preserveUnsavedDesign },
+      })
     } catch (err) {
       let message = 'Something went wrong. Please try again.'
       if (err instanceof ApiError && err.status === 401) {
@@ -56,7 +76,9 @@ export default function LoginForm() {
         type='email'
         autoComplete='email'
         error={errors.email}
-        registration={register('email', { required: 'Please enter your email.' })}
+        registration={register('email', {
+          required: 'Please enter your email.',
+        })}
       />
       <FormField
         id='password'
@@ -64,7 +86,9 @@ export default function LoginForm() {
         type='password'
         autoComplete='current-password'
         error={errors.password}
-        registration={register('password', { required: 'Please enter your password.' })}
+        registration={register('password', {
+          required: 'Please enter your password.',
+        })}
       />
 
       {/* A problem that does not belong to one field, for example a wrong login */}
