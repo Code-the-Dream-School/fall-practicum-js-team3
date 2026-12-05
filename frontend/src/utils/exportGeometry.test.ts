@@ -16,9 +16,9 @@ function makeBlock(overrides: Partial<Block> = {}): Block {
     };
 }
 
-// Size and corners of everything in the group.
+// Size and corners of everything in the group. Measures real vertices.
 function boundsOf(group: THREE.Group) {
-    const box = new THREE.Box3().setFromObject(group);
+    const box = new THREE.Box3().setFromObject(group, true);
     return { box, size: box.getSize(new THREE.Vector3()) };
 }
 
@@ -153,6 +153,12 @@ describe('toPrintSpace', () => {
 
     it('lowers a tilted shape so its lowest point is exactly 0', () => {
         const { box } = printed([makeBlock({ rotation: { x: Math.PI / 4, y: 0, z: 0 } })]);
+
+        expect(box.min.z).toBeCloseTo(0, 4);
+    });
+
+    it('lowers a tilted sphere so its real lowest point is exactly 0', () => {
+        const { box } = printed([makeBlock({ type: 'sphere', rotation: { x: Math.PI / 4, y: 0, z: 0 } })]);
 
         expect(box.min.z).toBeCloseTo(0, 4);
     });

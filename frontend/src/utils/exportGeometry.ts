@@ -25,6 +25,7 @@ export const UNITS_TO_MM = 10;
 
 // Turn the export group into slicer expectations: millimeters, Z up, resting on the bed.
 export function toPrintSpace(group: THREE.Group): THREE.Group {
+    // The group is moved into printGroup, so build a fresh group for each export.
     const printGroup = new THREE.Group();
     printGroup.add(group);
     printGroup.scale.setScalar(UNITS_TO_MM);
@@ -32,7 +33,8 @@ export function toPrintSpace(group: THREE.Group): THREE.Group {
     printGroup.updateMatrixWorld(true);
 
     // A tilted shape can dip below the grid, so lower the whole model until its lowest point is 0.
-    const box = new THREE.Box3().setFromObject(printGroup);
+    // Measure the real vertices. The plain box of a rotated shape is bigger than the shape.
+    const box = new THREE.Box3().setFromObject(printGroup, true);
     if (!box.isEmpty()) {
         printGroup.position.z -= box.min.z;
         printGroup.updateMatrixWorld(true);
