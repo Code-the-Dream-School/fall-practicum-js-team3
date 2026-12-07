@@ -151,6 +151,13 @@
   border-color: #034b59;
 }
 
+.cad-header .export-stl-btn:disabled {
+  background-color: #067a8e;
+  border-color: #067a8e;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .cad-header button:focus-visible,
 .cad-header a:focus-visible {
   outline: 3px solid #011627;
