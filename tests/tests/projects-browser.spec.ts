@@ -34,8 +34,8 @@ async function signInAndOpenProjects(page: Page, name?: string) {
   await expect(page.getByRole('heading', { name: 'My Projects' })).toBeVisible();
 }
 
-function projectLinks(page: Page) {
-  return page.getByRole('main').getByRole('listitem').getByRole('link');
+function projectTitles(page: Page) {
+  return page.getByRole('main').getByRole('listitem').getByRole('heading', { level: 2 });
 }
 
 function searchBox(page: Page) {
@@ -127,17 +127,17 @@ test.describe('My Projects page states (browser, mock backend)', () => {
     const projects = page.getByRole('main').getByRole('listitem');
     await expect(projects).toHaveCount(12);
     await expect(page.getByText('Loading your projects...')).toBeHidden();
-    await expect(projects.first().getByRole('link')).toHaveText('x');
-    await expect(projects.last().getByRole('link')).toHaveText('Super robot arm');
+    await expect(projects.first().getByRole('heading', { level: 2 })).toHaveText('x');
+    await expect(projects.last().getByRole('heading', { level: 2 })).toHaveText('Super robot arm');
   });
 
-  test('an empty list shows "No projects yet." and a link to create the first project', async ({ page }) => {
+  test('an empty list shows the empty-state message and a button to create the first project', async ({ page }) => {
     await registerAndSignIn(page);
     await fakeProjectsAnswer(page, 200, { projects: [] });
     await openMyProjects(page);
 
-    await expect(page.getByText('No projects yet.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Create your first project' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Make room for your next big idea' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create your first project' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
   });
 
@@ -185,7 +185,7 @@ test.describe('My Projects search (browser, mock backend)', () => {
 
       await searchBox(page).fill(term);
 
-      await expect(projectLinks(page)).toHaveText(ROBOT_PROJECTS);
+      await expect(projectTitles(page)).toHaveText(ROBOT_PROJECTS);
     });
   }
 
@@ -194,7 +194,7 @@ test.describe('My Projects search (browser, mock backend)', () => {
 
     await searchBox(page).fill('  rob  ');
 
-    await expect(projectLinks(page)).toHaveText(ROBOT_PROJECTS);
+    await expect(projectTitles(page)).toHaveText(ROBOT_PROJECTS);
   });
 
   test('the search matches a word in the middle of a name', async ({ page }) => {
@@ -202,7 +202,7 @@ test.describe('My Projects search (browser, mock backend)', () => {
 
     await searchBox(page).fill('arm');
 
-    await expect(projectLinks(page)).toHaveText(['Super robot arm']);
+    await expect(projectTitles(page)).toHaveText(['Super robot arm']);
   });
 
   // Special characters: they must not break the search
@@ -212,7 +212,7 @@ test.describe('My Projects search (browser, mock backend)', () => {
 
       await searchBox(page).fill(term);
 
-      await expect(projectLinks(page)).toHaveText(["Tom & Jerry's house"]);
+      await expect(projectTitles(page)).toHaveText(["Tom & Jerry's house"]);
       await expect(page.getByRole('alert')).toBeHidden();
     });
   }
@@ -224,24 +224,24 @@ test.describe('My Projects search (browser, mock backend)', () => {
 
       await searchBox(page).fill(term);
 
-      await expect(projectLinks(page)).toHaveText(['Мій перший будинок']);
+      await expect(projectTitles(page)).toHaveText(['Мій перший будинок']);
     });
   }
 
-  test('a search with no matches shows "No projects match", not the empty-list message', async ({ page }) => {
+  test('a search with no matches shows "No projects found", not the empty-list message', async ({ page }) => {
     await openMyProjectsWithFullList(page);
 
     await searchBox(page).fill('zzz');
 
-    await expect(page.getByText('No projects match "zzz".')).toBeVisible();
-    await expect(page.getByText('No projects yet.')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'No projects found' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Make room for your next big idea' })).toHaveCount(0);
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
   });
 
   test('Clear search empties the box and brings back all 12 projects', async ({ page }) => {
     await openMyProjectsWithFullList(page);
     await searchBox(page).fill('zzz');
-    await expect(page.getByText('No projects match "zzz".')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No projects found' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Clear search' }).click();
 
@@ -253,7 +253,7 @@ test.describe('My Projects search (browser, mock backend)', () => {
   test('deleting the typed text with Backspace brings back all 12 projects', async ({ page }) => {
     await openMyProjectsWithFullList(page);
     await searchBox(page).fill('rob');
-    await expect(projectLinks(page)).toHaveText(ROBOT_PROJECTS);
+    await expect(projectTitles(page)).toHaveText(ROBOT_PROJECTS);
 
     await searchBox(page).press('Backspace');
     await searchBox(page).press('Backspace');
@@ -269,7 +269,7 @@ test.describe('My Projects search (browser, mock backend)', () => {
 
     // 50 ms between the letters is much shorter than the 300 ms the page waits
     await searchBox(page).pressSequentially('rob', { delay: 50 });
-    await expect(projectLinks(page)).toHaveText(ROBOT_PROJECTS);
+    await expect(projectTitles(page)).toHaveText(ROBOT_PROJECTS);
 
     // One request for "rob", not one for "r", "ro" and "rob"
     expect(await projectsRequestCount(page)).toBe(1);
@@ -302,6 +302,6 @@ test.describe('Saving a project (browser, mock backend)', () => {
     await openMyProjects(page);
     const projects = page.getByRole('main').getByRole('listitem');
     await expect(projects).toHaveCount(13);
-    await expect(projects.first().getByRole('link')).toHaveText(projectName);
+    await expect(projects.first().getByRole('heading', { level: 2 })).toHaveText(projectName);
   });
 });
