@@ -3,23 +3,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; 
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import './Viewport.css';
+import type { Block } from '../types/project';
+import { createGeometry, placeMesh } from '../utils/blockGeometry';
 
-type BlockType =
-  | 'cube'
-  | 'sphere'
-  | 'cylinder'
-  | 'cone'
-  | 'pyramid'
-  | 'torus';
-
-interface Block {
-  id: number;
-  type: BlockType;
-  color: string;
-  position: { x: number; y: number; z: number };
-  scale: number;
-  rotation: { x: number; y: number; z: number };
-}
 
 interface ViewportProps {
   blocks: Block[];                    
@@ -32,27 +18,8 @@ interface ViewportProps {
   transformMode: 'translate' | 'rotate';
 }
 
-// Create the correct geometry for each shape.
-function createGeometry(type: BlockType): THREE.BufferGeometry {  
-  switch (type) {
-    case 'cube':
-      return new THREE.BoxGeometry(1, 1, 1);
-    case 'sphere':
-      return new THREE.SphereGeometry(0.6, 32, 16);
-    case 'cylinder':
-      return new THREE.CylinderGeometry(0.5, 0.5, 1.2, 32);
-    case 'cone':
-      return new THREE.ConeGeometry(0.6, 1.2, 32);
-    case 'pyramid':
-      return new THREE.ConeGeometry(0.7, 1.2, 4); 
-    case 'torus':
-      return new THREE.TorusGeometry(0.4, 0.15, 12, 48);
-    default:
-      throw new Error(`Unknown shape type: ${type}`);
-    }
-  }
-
 function Viewport({ blocks, selectedBlockId, onSelectBlock, onMoveBlock, onScaleBlock, onRotateBlock, onRequestDeleteBlock, transformMode,}: ViewportProps) {
+
   // Create an anchor point reference for our 3D container element
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -361,24 +328,7 @@ function Viewport({ blocks, selectedBlockId, onSelectBlock, onMoveBlock, onScale
         material
       );
 
-      mesh.rotation.set(
-        block.rotation.x,
-        block.rotation.y,
-        block.rotation.z
-      );
-
-      // Positioning the bottom of each shape on the grid.
-      const geometry = mesh.geometry;
-      geometry.computeBoundingBox();
-
-      const bottom = geometry.boundingBox?.min.y ?? 0;
-
-      mesh.scale.setScalar(block.scale);
-      mesh.position.set(
-        block.position.x,
-        block.position.y - bottom * block.scale,
-        block.position.z
-      );
+      placeMesh(mesh, block);
 
       mesh.userData.blockId = block.id;
 
