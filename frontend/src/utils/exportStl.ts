@@ -1,4 +1,5 @@
-import { STLExporter } from "three/examples/jsm/Addons.js";
+//import { STLExporter } from "three/examples/jsm/Addons.js";
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import type { Block } from "../types/project";
 import { buildExportGroup, toPrintSpace } from "./exportGeometry";
 
@@ -24,6 +25,6 @@ export function createStlBlob(blocks: Block[]): Blob {
     const data = new STLExporter().parse(printGroup, { binary: true });
 
     // becasue ts 5.9 doesn't accept a plan DataView as a Blob part
-    return new Blob([data.buffer as ArrayBuffer], { type: 'model/sttl' });
+    return new Blob([data.buffer as ArrayBuffer], { type: 'model/stl' });
 }
 
