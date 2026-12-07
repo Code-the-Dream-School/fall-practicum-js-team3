@@ -18,9 +18,9 @@ Start in the repository root (the folder that contains `frontend/`, `backend/` a
 
 ```bash
 cd frontend
-npm install
+npm ci
 cd ../tests
-npm install
+npm ci
 npx playwright install chromium
 npm run test:browser
 ```
@@ -31,7 +31,7 @@ Expected result: every test passes. The last line says `passed` and there are no
 
 - [ ] `node --version` prints a version.
 - [ ] Nothing else uses port 5173 (stop `npm run dev` if it is running).
-- [ ] `npm install` finished without errors in `frontend/` and in `tests/`.
+- [ ] `npm ci` finished without errors in `frontend/` and in `tests/`.
 - [ ] `npx playwright install chromium` finished without errors.
 - [ ] `npm run test:browser` ends with all tests passed and none failed.
 
@@ -49,8 +49,10 @@ Run one file:
 
 ```bash
 npm run test:browser -- auth-browser
+npm run test:browser -- landing-browser
 npm run test:browser -- projects-browser
 npm run test:browser -- editor-browser
+npm run test:browser -- save-project-browser
 ```
 
 Run a group of tests, or one test, by name. `-g` runs only the tests whose name contains that text. Capital letters do not matter, and `|` combines several names:
@@ -61,7 +63,7 @@ npm run test:browser -- -g "Saving a project|Save dialog|Editor after logout"
 npm run test:browser -- -g "typing quickly"
 ```
 
-The group names are "Protected pages", "Registration", "Login and logout" and "Form validation" (login and registration), "My Projects page states", "My Projects search" and "Saving a project" (My Projects), and "Save dialog" and "Editor after logout" (editor).
+The group names are "Protected pages", "Registration", "Login and logout" and "Form validation" (login and registration), "Landing page", "My Projects page states", "My Projects search" and "Saving a project" (My Projects), "Save dialog" and "Editor after logout" (editor), and "Saving projects" (saving).
 
 Watch a test in a visible Chromium window. `--headed` opens the window, and `--workers=1` runs one test at a time so you can follow it:
 
@@ -102,8 +104,8 @@ Not covered, because the fake backend cannot do it: a wrong password for an exis
 
 ### My Projects and saving (`projects-browser.spec.ts`)
 
-- **Page states** (group "My Projects page states"): loading, then the 12 sample projects; an empty list ("No projects yet." and a "Create your first project" link); a server error (message and Try again button, and Try again loads the projects); an expired session (401, "Your session has expired." and a "Sign in again" link).
-- **Search** (group "My Projects search"): letter case (`rob`, `ROBOT`, `Rob`), spaces around the text, a part from the middle of a name, special characters `&` and `'`, Cyrillic text in lower and upper case, no results (`No projects match "zzz".`), Clear search, deleting the text with Backspace, and the debounce (typing quickly sends only one request).
+- **Page states** (group "My Projects page states"): loading, then the 12 sample projects; an empty list (the heading "Make room for your next big idea" and a "Create your first project" button); a server error (message and Try again button, and Try again loads the projects); an expired session (401, "Your session has expired." and a "Sign in again" link).
+- **Search** (group "My Projects search"): letter case (`rob`, `ROBOT`, `Rob`), spaces around the text, a part from the middle of a name, special characters `&` and `'`, Cyrillic text in lower and upper case, no results (the heading "No projects found"), Clear search, deleting the text with Backspace, and the debounce (typing quickly sends only one request).
 - **Saving** (group "Saving a project"): a project saved in the editor appears first in My Projects.
 
 ### Save dialog and logout (`editor-browser.spec.ts`)
@@ -111,10 +113,23 @@ Not covered, because the fake backend cannot do it: a wrong password for an exis
 - **Save dialog** (group "Save dialog"): an empty name shows "Please enter a project name."; a name of 101 characters shows "Project name must be at most 100 characters."; Cancel closes the dialog and saves nothing; Escape closes the dialog; when the server fails, a message appears in the dialog, and saving again works after the problem is gone.
 - **Logout** (group "Editor after logout"): after logging out and signing in again, the editor is empty and "Unsaved changes." is gone, so the design store is reset on logout.
 
+### Landing page (`landing-browser.spec.ts`)
+
+- **Page content** (group "Landing page"): a visitor sees the headline, the top bar and the footer.
+- **Navigation**: Log in in the top bar opens the login page; Sign up in the top bar opens the registration page; Start building opens the registration page; About scrolls to the About section and Create account opens the registration page; the logo scrolls back to the top of the page.
+- **Scrolling**: the landing page can be scrolled with the mouse wheel.
+
+### Saving projects (`save-project-browser.spec.ts`)
+
+- **Create and update** (group "Saving projects"): saving creates a project when the editor has no saved project yet; saving a project that was opened updates it instead of creating a duplicate.
+- **Expired session**: after a session expires, the unsaved design is kept and the user returns to the editor after signing in again; when a different user signs in, the unsaved design is not restored.
+- **Save failures**: after a 400, 404, 413 or 500 answer, or a network error, the design is kept and a retry is offered.
+- **Leaving with unsaved changes**: the page asks before leaving with unsaved design changes; accepting the warning discards the changes and navigates; after accepting, the user can reopen the saved project without another prompt.
+
 ## How the browser tests work
 
 - The frontend runs with `VITE_USE_MOCKS=true`. This turns on MSW (Mock Service Worker), a fake backend inside the browser. Playwright starts the frontend automatically (`webServer` in `playwright.browser.config.ts`) on port 5173.
-- The browser config runs only files whose name ends with `-browser.spec.ts`. The browser tests are in `tests/tests/`: `auth-browser.spec.ts`, `projects-browser.spec.ts`, `editor-browser.spec.ts` and `save-project-browser.spec.ts`.
+- The browser config runs only files whose name ends with `-browser.spec.ts`. The browser tests are in `tests/tests/`: `auth-browser.spec.ts`, `landing-browser.spec.ts`, `projects-browser.spec.ts`, `editor-browser.spec.ts` and `save-project-browser.spec.ts`.
 - The fake accounts and projects live in memory and are emptied on every page load or reload. So each test registers its own account first (`registerAndSignIn`) and then only clicks links. It never reloads the page or opens a URL directly after signing in. Because of that, the tests do not depend on each other and can run in any order.
 - Playwright's own request interception (`page.route`) does not see requests that the mock service worker answers. So the error, empty and expired-session answers are faked inside the page by replacing `window.fetch`. The replacement only changes requests whose URL contains `/api/projects`.
 - The search debounce is tested by counting the requests (`startCountingProjectsRequests` and `projectsRequestCount` in `projects-browser.spec.ts`), not by waiting a fixed time.
@@ -167,7 +182,7 @@ In Terminal 1, from the repository root:
 
 ```bash
 cd backend
-npm install
+npm ci
 npm run db:setup
 ```
 
@@ -212,7 +227,7 @@ You should see the new user (`id`, `name` and `email`). An error that mentions `
 In Terminal 2, in the `tests` folder. The browser tests and the API tests share the same `tests/` folder and the same Chromium. If you already ran the two commands below for the browser tests (quick start), do not run them again.
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
 ```
 
