@@ -8,9 +8,11 @@ interface TopbarProps {
   canLoad: boolean;
   saveStatus: string;
   projectName: string;
+  onExport: ()=> void;//
+  canExport: boolean;//
 }
 
-function Topbar({ onSave, canSave, onLoad, canLoad, saveStatus, projectName }: TopbarProps) {
+function Topbar({ onSave, canSave, onLoad, canLoad,onExport, canExport, saveStatus, projectName }: TopbarProps) {
 
   return (
     <header className="cad-header">
@@ -62,9 +64,14 @@ function Topbar({ onSave, canSave, onLoad, canLoad, saveStatus, projectName }: T
           </p>
         </div>
 
-        <div className="header-right-zone">
-          <button className="action-btn export-stl-btn">Export STL</button>
-        </div>
+      <div className="header-right-zone">
+        <button className="action-btn export-stl-btn"
+          type="button"
+          aria-label="Export STL"
+          onClick={onExport}
+          disabled={!canExport}>
+          Export STL</button>
+      </div>
     </header>
   );
 }
