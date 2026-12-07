@@ -29,8 +29,7 @@ export function createStlBlob(blocks: Block[]): Blob {
 }
 
 // save the blob as a file through a temporary link
-
-export function downloadBlob(blob: Blob, filename: string){
+export function downloadBlob(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
