@@ -165,7 +165,7 @@ test('loads and saves legacy blocks with missing and existing rotations', async 
   }, blocks);
 
   await page.getByRole('link', { name: 'My Projects' }).click();
-  await page.getByRole('link', { name: 'x', exact: true }).click();
+  await page.getByRole('link', { name: 'Open project x', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'x', exact: true })).toBeVisible();
   await expect(page.locator('.canvas-wrapper canvas')).toBeVisible();
   await expect(page.getByRole('status')).toContainText('All changes saved');
@@ -185,7 +185,7 @@ test('loads and saves legacy blocks with missing and existing rotations', async 
   await expect(page.getByRole('status')).toContainText('All changes saved');
 
   await page.getByRole('link', { name: 'My Projects' }).click();
-  await page.getByRole('link', { name: 'x', exact: true }).click();
+  await page.getByRole('link', { name: 'Open project x', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('All changes saved');
   await expect(page.locator('.canvas-wrapper canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Cube' }).click();
@@ -202,7 +202,7 @@ test('loads and saves legacy blocks with missing and existing rotations', async 
 test.describe('Loading a project with unsaved changes (browser, mock backend)', () => {
   async function openProjectFromMyProjects(page: Page, name: string) {
     await page.getByRole('link', { name: 'My Projects' }).click();
-    await page.getByRole('link', { name, exact: true }).click();
+    await page.getByRole('link', {name:`Open project ${name}`, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
 
