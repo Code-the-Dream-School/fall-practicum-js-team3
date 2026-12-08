@@ -1,4 +1,4 @@
-import './DeleteProjectDialog.css'
+import './Dialog.css'
 
 interface DeleteSuccessDialogProps {
   onClose: () => void
@@ -8,9 +8,9 @@ export default function DeleteSuccessDialog({
   onClose,
 }: DeleteSuccessDialogProps) {
   return (
-    <div className='delete-dialog-overlay'>
+    <div className='dialog-backdrop'>
       <div
-        className='delete-dialog'
+        className='dialog dialog--confirmation'
         role='dialog'
         aria-modal='true'
         aria-labelledby='delete-success-title'
@@ -19,9 +19,16 @@ export default function DeleteSuccessDialog({
           Project deleted successfully!
         </h2>
 
-        <button type='button' onClick={onClose} autoFocus>
-          OK
-        </button>
+        <div className='dialog-actions'>
+          <button
+            type='button'
+            className='dialog-btn dialog-btn--primary'
+            onClick={onClose}
+            autoFocus
+          >
+            OK
+          </button>
+        </div>
       </div>
     </div>
   )

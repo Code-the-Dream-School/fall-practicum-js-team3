@@ -6,8 +6,7 @@
   Cancel gets the focus first, so pressing Enter by accident does not delete anything.
 */
 import { useEffect } from 'react'
-import './SaveProjectDialog.css'
-import './ConfirmDeleteShapeDialog.css'
+import './Dialog.css'
 
 interface ConfirmDeleteShapeDialogProps {
   onConfirm: () => void
@@ -27,17 +26,34 @@ export default function ConfirmDeleteShapeDialog({ onConfirm, onCancel }: Confir
 
   return (
     <div
-      className='save-dialog-backdrop confirm-delete-backdrop'
+      className='dialog-backdrop'
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className='save-dialog' role='dialog' aria-modal='true' aria-labelledby='delete-shape-title'>
+      <div
+        className='dialog dialog--confirmation'
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='delete-shape-title'
+      >
         <h2 id='delete-shape-title'>Delete this shape?</h2>
+
         <p>The shape will be removed from your design.</p>
-        <div className='save-dialog-actions'>
-          <button type='button' className='action-btn' onClick={onCancel} autoFocus>
+
+        <div className='dialog-actions'>
+          <button
+            type='button'
+            className='dialog-btn dialog-btn--secondary'
+            onClick={onCancel}
+            autoFocus
+          >
             Cancel
           </button>
-          <button type='button' className='action-btn' onClick={onConfirm}>
+
+          <button
+            type='button'
+            className='dialog-btn dialog-btn--danger'
+            onClick={onConfirm}
+          >
             Delete shape
           </button>
         </div>

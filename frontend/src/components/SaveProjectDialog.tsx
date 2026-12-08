@@ -14,7 +14,7 @@ import { createProject, updateProject } from '../services/projectApi'
 import { useAuthStore } from '../hooks/useAuthStore'
 import { useDesignStore } from '../hooks/useDesignStore'
 import FormField from './FormField'
-import './SaveProjectDialog.css'
+import './Dialog.css'
 
 interface SaveProjectFormValues {
   name: string
@@ -86,13 +86,19 @@ export default function SaveProjectDialog({ onClose }: SaveProjectDialogProps) {
 
   return (
     <div
-      className='save-dialog-backdrop'
+      className='dialog-backdrop'
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !isSubmitting) onClose()
       }}
     >
-      <div className='save-dialog' role='dialog' aria-modal='true' aria-labelledby='save-dialog-title'>
+      <div
+        className='dialog'
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='save-dialog-title'
+      >
         <h2 id='save-dialog-title'>Save project</h2>
+
         <form onSubmit={handleSubmit(submitProject)} noValidate>
           <FormField
             id='project-name'
@@ -101,8 +107,12 @@ export default function SaveProjectDialog({ onClose }: SaveProjectDialogProps) {
             autoFocus
             error={errors.name}
             registration={register('name', {
-              validate: (value) => value.trim().length > 0 || 'Please enter a project name.',
-              maxLength: { value: 100, message: 'Project name must be at most 100 characters.' },
+              validate: (value) =>
+                value.trim().length > 0 || 'Please enter a project name.',
+              maxLength: {
+                value: 100,
+                message: 'Project name must be at most 100 characters.',
+              },
             })}
           />
 
@@ -112,12 +122,26 @@ export default function SaveProjectDialog({ onClose }: SaveProjectDialogProps) {
             </p>
           )}
 
-          <div className='save-dialog-actions'>
-            <button type='button' className='action-btn' onClick={onClose} disabled={isSubmitting}>
+          <div className='dialog-actions'>
+            <button
+              type='button'
+              className='dialog-btn dialog-btn--secondary'
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
               Cancel
             </button>
-            <button type='submit' className='action-btn' disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : errors.root?.serverError ? 'Retry save' : 'Save'}
+
+            <button
+              type='submit'
+              className='dialog-btn dialog-btn--save'
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? 'Saving...'
+                : errors.root?.serverError
+                  ? 'Retry save'
+                  : 'Save'}
             </button>
           </div>
         </form>
