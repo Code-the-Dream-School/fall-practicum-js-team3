@@ -39,7 +39,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
   test('updates the project that was opened instead of creating a duplicate', async ({ page }) => {
     await signIn(page);
     await page.getByRole('link', { name: 'My Projects' }).click();
-    await page.getByRole('link', { name: 'Robot', exact: true }).click();
+    await page.getByRole('link', { name: 'Open project Robot', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Robot', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Cube' }).click();
     await page.getByRole('button', { name: 'Save project' }).click();
@@ -58,7 +58,7 @@ test.describe('Saving projects (browser, MSW backend)', () => {
 
     // Open a saved project and make an unsaved change.
     await page.getByRole('link', { name: 'My Projects' }).click();
-    await page.getByRole('link', { name: 'Robot', exact: true }).click();
+    await page.getByRole('link', { name: 'Open project Robot', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Robot', exact: true }),
     ).toBeVisible();
@@ -128,7 +128,7 @@ test('does not preserve unsaved design when a different user signs in after sess
 
   // Open a saved project and make an unsaved change.
   await page.getByRole('link', { name: 'My Projects' }).click();
-  await page.getByRole('link', { name: 'Robot', exact: true }).click();
+  await page.getByRole('link', { name: 'Open project Robot', exact: true }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Robot', exact: true }),
@@ -171,7 +171,7 @@ test('does not preserve unsaved design when a different user signs in after sess
     test(`keeps the design and offers retry after a ${status} save failure`, async ({ page }) => {
       await signIn(page);
       await page.getByRole('link', { name: 'My Projects' }).click();
-      await page.getByRole('link', { name: 'Robot', exact: true }).click();
+      await page.getByRole('link', { name: 'Open project Robot', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Robot', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Cube' }).click();
       await page.getByRole('button', { name: 'Save project' }).click();
@@ -249,7 +249,7 @@ test('does not preserve unsaved design when a different user signs in after sess
       const project = await response.json() as { design?: { blocks?: unknown[] } };
       loadedDesignBlockCount = project.design?.blocks?.length;
     });
-    await page.getByRole('link', { name: 'Test1', exact: true }).click();
+    await page.getByRole('link', { name: 'Open project Test1', exact: true }).click();
 
     await expect(page).toHaveURL(/\/editor\/project_13$/);
     await expect(page.getByRole('heading', { name: 'Test1', exact: true })).toBeVisible();
