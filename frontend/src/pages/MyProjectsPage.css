@@ -252,6 +252,11 @@
   border-color: #067a8e;
 }
 
+.projects-search-wrap:has(input:focus-visible) {
+  outline: 3px solid #08a4bd;
+  outline-offset: 3px;
+}
+
 .projects-search-icon {
   width: 21px;
   height: 21px;

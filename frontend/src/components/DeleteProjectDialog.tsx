@@ -77,7 +77,7 @@ export default function DeleteProjectDialog({
         </p>
 
         <p id="delete-dialog-description">
-          This will permanently delete this project and all its data. This cannot be undone.
+          This will permanently delete this project and all its data.
         </p>
 
         {errorMessage && (
