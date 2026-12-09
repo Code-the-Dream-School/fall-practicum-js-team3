@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { useDesignStore } from "../hooks/useDesignStore";
 import { createStlBlob, downloadBlob, toStlFileName } from "../utils/exportStl";
 import FormField from "./FormField";
-import './SaveProjectDialog.css'
+import './Dialog.css'
 
 interface ExportStlFormValues {
     name: string
@@ -41,12 +41,12 @@ export default function ExportStlDialog({ onClose }: ExportStlDialogProps) {
 
     return (
         <div
-            className='save-dialog-backdrop'
+            className='dialog-backdrop'
             onKeyDown={(event) => {
                 if (event.key === 'Escape') onClose()
             }}
         >
-            <div className='save-dialog' role='dialog' aria-modal='true' aria-labelledby='export-dialog-title'>
+            <div className='dialog' role='dialog' aria-modal='true' aria-labelledby='export-dialog-title'>
                 <h2 id='export-dialog-title'>Export STL</h2>
                 <form onSubmit={handleSubmit(submitExport)} noValidate>
                     <FormField
@@ -66,11 +66,11 @@ export default function ExportStlDialog({ onClose }: ExportStlDialogProps) {
                         </p>
                     )}
 
-                    <div className='save-dialog-actions'>
-                        <button type='button' className='action-btn' onClick={onClose}>
+                    <div className='dialog-actions'>
+                        <button type='button' className='dialog-btn dialog-btn--secondary' onClick={onClose}>
                             Cancel
                         </button>
-                        <button type='submit' className='action-btn'>
+                        <button type='submit' className='dialog-btn dialog-btn--primary'>
                             {errors.root?.serverError ? 'Try again' : 'Export'}
                         </button>
                     </div>
