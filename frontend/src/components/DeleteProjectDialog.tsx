@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import './DeleteProjectDialog.css'
+import './Dialog.css'
 
 type DeleteProjectDialogProps = {
   projectName: string
@@ -58,39 +58,38 @@ export default function DeleteProjectDialog({
   }, [onCancel, isDeleting])
 
   return (
-    <div className="delete-dialog-overlay">
+    <div className="dialog-backdrop">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-dialog-title"
         aria-describedby="delete-dialog-description"
-        className="delete-dialog"
+        className="dialog dialog--confirmation"
         tabIndex={-1}
       >
-
         <h2 id="delete-dialog-title">
           Delete project?
         </h2>
 
-        <p className="delete-project-name">
+        <p className="dialog-project-name">
           "{projectName}"
         </p>
 
         <p id="delete-dialog-description">
-          This will permanently delete this project and
-          all its data. This cannot be undone.
+          This will permanently delete this project and all its data.
         </p>
 
         {errorMessage && (
-          <p role="alert" className="delete-dialog-error">
+          <p role="alert" className="dialog-error">
             {errorMessage}
           </p>
         )}
 
-        <div className="delete-dialog-actions">
+        <div className="dialog-actions">
           <button
             type="button"
+            className="dialog-btn dialog-btn--secondary"
             onClick={onCancel}
             disabled={isDeleting}
             autoFocus
@@ -100,9 +99,9 @@ export default function DeleteProjectDialog({
 
           <button
             type="button"
+            className="dialog-btn dialog-btn--danger"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="delete-confirm-button"
           >
             {isDeleting ? 'Deleting...' : 'Delete'}
           </button>

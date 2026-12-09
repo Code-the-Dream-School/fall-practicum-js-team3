@@ -249,8 +249,12 @@
 }
 
 .projects-search-wrap:focus-within {
+  border-color: #067a8e;
+}
+
+.projects-search-wrap:has(input:focus-visible) {
   outline: 3px solid #08a4bd;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .projects-search-icon {
@@ -397,10 +401,10 @@
   color: #2b4257;
 }
 
-.projects-delete-button:hover {
-  border-color: #b3132a;
-  background: #fff3f4;
-  color: #b3132a;
+.projects-delete-button:hover:not(:disabled) {
+  background-color: #e71d36;
+  border-color: #e71d36;
+  color: #ffffff;
 }
 
 .projects-loading-label {
@@ -557,9 +561,7 @@
   margin-top: 4px;
 }
 
-.projects-page :is(button, a, input):focus-visible,
-.projects-page button:focus-visible,
-.projects-page a:focus-visible {
+.projects-page :is(button, a):focus-visible {
   outline: 3px solid #08a4bd;
   outline-offset: 3px;
 }

@@ -16,7 +16,7 @@ import { fetchProjects } from '../services/projectApi'
 import { useAuthStore } from '../hooks/useAuthStore'
 import { useDesignStore } from '../hooks/useDesignStore'
 import type { Project } from '../types/project'
-import './OpenProjectDialog.css'
+import './Dialog.css'
 
 // A result belongs to one attempt, so an old result is never shown for a new "Try again".
 type LoadResult =
@@ -67,33 +67,42 @@ export default function OpenProjectDialog({ onClose }: OpenProjectDialogProps) {
 
   let content: ReactNode
   if (!token) {
-    content = <p role='alert' className='open-dialog-message'>Please sign in to open your projects.</p>
+    content = <p role='alert' className='dialog-message'>Please sign in to open your projects.</p>
   } else if (!current) {
-    content = <p className='open-dialog-message'>Loading your projects...</p>
+    content = <p className='dialog-message'>Loading your projects...</p>
   } else if (current.status === 'error') {
-    content = (
-      <div>
-        <p role='alert' className='open-dialog-message'>Could not load your projects.</p>
-        <button type='button' className='action-btn' onClick={() => setAttempt((value) => value + 1)}>
-          Try again
-        </button>
-      </div>
-    )
+      content = (
+        <div>
+          <p role='alert' className='dialog-message'>
+            Could not load your projects.
+          </p>
+          <button
+            type='button'
+            className='dialog-btn dialog-btn--secondary'
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      );
   } else if (current.projects.length === 0) {
-    content = <p className='open-dialog-message'>No saved projects yet.</p>
+    content = <p className='dialog-message'>No saved projects yet.</p>
   } else {
     content = (
-      <ul className='open-dialog-list'>
+      <ul className='dialog-project-list'>
         {current.projects.map((project) => (
           <li key={project.id}>
             <button
               type='button'
-              className={`open-dialog-item${project.id === selectedId ? ' is-selected' : ''}`}
+              className={`dialog-project-item${project.id === selectedId ? ' is-selected' : ''}`}
               aria-pressed={project.id === selectedId}
               onClick={() => setSelectedId(project.id)}
             >
-              <span className='open-dialog-name'>{project.name}</span>
-              <span className='open-dialog-date'>
+              <span className='dialog-project-item-name'>
+                {project.name}
+              </span>
+
+              <span className='dialog-project-item-date'>
                 Edited {new Date(project.updatedAt).toLocaleDateString()}
               </span>
             </button>
@@ -105,24 +114,48 @@ export default function OpenProjectDialog({ onClose }: OpenProjectDialogProps) {
 
   return (
     <div
-      className='open-dialog-backdrop'
+      className='dialog-backdrop'
       onKeyDown={(event) => {
         if (event.key === 'Escape') onClose()
       }}
     >
-      <div className='open-dialog' role='dialog' aria-modal='true' aria-labelledby='open-dialog-title'>
+      <div
+        className='dialog dialog--wide'
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='open-dialog-title'
+      >
         <h2 id='open-dialog-title'>Open a project</h2>
+
         {content}
+
         {isDirty && (
-          <p className='open-dialog-warning'>Unsaved changes in the editor will be lost.</p>
+          <p className='dialog-warning'>
+            Unsaved changes in the editor will be lost.
+          </p>
         )}
-        <div className='open-dialog-footer'>
-          <Link to='/projects' onClick={onClose}>See all projects</Link>
-          <div className='open-dialog-actions'>
-            <button type='button' className='action-btn' onClick={onClose} autoFocus>
+
+        <div className='dialog-footer'>
+          <Link to='/projects' onClick={onClose}>
+            See all projects
+          </Link>
+
+          <div className='dialog-actions'>
+            <button
+              type='button'
+              className='dialog-btn dialog-btn--secondary'
+              onClick={onClose}
+              autoFocus
+            >
               Cancel
             </button>
-            <button type='button' className='action-btn' onClick={openSelected} disabled={!selectedId}>
+
+            <button
+              type='button'
+              className='dialog-btn dialog-btn--primary'
+              onClick={openSelected}
+              disabled={!selectedId}
+            >
               Open project
             </button>
           </div>
