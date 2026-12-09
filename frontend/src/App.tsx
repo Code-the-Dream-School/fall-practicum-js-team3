@@ -9,10 +9,12 @@ import { useAuthStore } from './hooks/useAuthStore';
 import { useDesignStore } from './hooks/useDesignStore';
 import OpenProjectDialog from './components/OpenProjectDialog';
 import './App.css'
+import ExportStlDialog from './components/ExportStlDialog';
 
 function App() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isOpenDialogOpen, setIsOpenDialogOpen] = useState(false);
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [blockToDelete, setBlockToDelete] = useState<number | null>(null);
   const [transformMode, setTransformMode] = useState<'translate' | 'rotate'>('translate');
 
@@ -35,7 +37,7 @@ function App() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-      if (selectedBlockId === null || isSaveDialogOpen || isOpenDialogOpen || blockToDelete !== null) return;
+      if (selectedBlockId === null || isSaveDialogOpen || isOpenDialogOpen || isExportDialogOpen || blockToDelete !== null) return;
 
       const target = event.target;
       if (
@@ -50,7 +52,7 @@ function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedBlockId, isSaveDialogOpen, isOpenDialogOpen, blockToDelete]);
+  }, [selectedBlockId, isSaveDialogOpen, isOpenDialogOpen, isExportDialogOpen, blockToDelete]);
 
   let saveStatus = '';
   if (isDirty) {
@@ -68,6 +70,8 @@ function App() {
         canSave={isLoggedIn}
         onLoad={() => setIsOpenDialogOpen(true)}
         canLoad={isLoggedIn}
+        onExport={() => setIsExportDialogOpen(true)}
+        canExport={blocks.length > 0}
         saveStatus={saveStatus}
         projectName={project?.name ?? 'Untitled project'}
       />
@@ -91,6 +95,7 @@ function App() {
       </div>
       {isSaveDialogOpen && <SaveProjectDialog onClose={() => setIsSaveDialogOpen(false)} />}
       {isOpenDialogOpen && <OpenProjectDialog onClose={() => setIsOpenDialogOpen(false)} />}
+      {isExportDialogOpen && <ExportStlDialog onClose={() => setIsExportDialogOpen(false)} />}
       {blockToDelete !== null && (
         <ConfirmDeleteShapeDialog
           onConfirm={() => {
