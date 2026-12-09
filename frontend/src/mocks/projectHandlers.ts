@@ -7,7 +7,7 @@ import type { CreateProjectPayload, DesignJson, Project } from '../types/project
 import { errorResponse, findUserByToken } from './authHandlers.ts'
 
 // Sample data. Every logged-in user sees the same list; that is enough to build the page
-let sampleProjects: Project[] = [
+const sampleProjects: Project[] = [
 
   { id: 'project_1', name: 'Robot', createdAt: '2026-10-01T10:00:00Z', updatedAt: '2026-10-20T15:30:00Z' },
   { id: 'project_2', name: 'My first castle', createdAt: '2026-10-05T09:00:00Z', updatedAt: '2026-10-12T18:00:00Z' },
@@ -24,6 +24,9 @@ let sampleProjects: Project[] = [
 ]
 
 const projects: Project[] = [...sampleProjects]
+
+// Generate unique project IDs independently of the array length
+let nextProjectId = sampleProjects.length + 1
 
 // Designs saved by the mock POST, kept by project id
 const designs = new Map<string, DesignJson>()
@@ -63,7 +66,7 @@ export const projectHandlers = [
     }
 
     const now = new Date().toISOString()
-    const project: Project = { id: `project_${projects.length + 1}`, name, createdAt: now, updatedAt: now }
+    const project: Project = { id: `project_${nextProjectId++}`, name, createdAt: now, updatedAt: now }
     projects.push(project)
     if (body.design) designs.set(project.id, body.design)
     return HttpResponse.json(project, { status: 201 })
@@ -147,35 +150,23 @@ export const projectHandlers = [
 
     // Check authentication
     if (!findUserByToken(request)) {
-      return HttpResponse.json(
-        { error: { code: 'UNAUTHENTICATED', message: 'No valid session.' } },
-        { status: 401 },
-      )
+      return errorResponse(401, 'UNAUTHENTICATED', 'No valid session.')
     }
 
-    const projectId = params.projectId
+    const projectId = String(params.projectId)
 
-    // Check whether the project exists
-    const projectExists = sampleProjects.some(
+    // Find the project in the shared project collection
+    const projectIndex = projects.findIndex(
       (project) => project.id === projectId
     )
 
-    if (!projectExists) {
-      return HttpResponse.json(
-        {
-          error: {
-            code: 'PROJECT_NOT_FOUND',
-            message: 'Project not found.',
-          },
-        },
-        { status: 404 },
-      )
+    if (projectIndex === -1) {
+      return errorResponse(404, 'PROJECT_NOT_FOUND', 'Project not found.')
     }
 
-    // Remove the project from the mock data
-    sampleProjects = sampleProjects.filter(
-      (project) => project.id !== projectId
-    )
+    // Remove the project and its saved design
+    projects.splice(projectIndex, 1)
+    designs.delete(projectId)
 
     // Successful deletion, no response body
     return new HttpResponse(null, { status: 204 })
