@@ -67,20 +67,26 @@ export default function OpenProjectDialog({ onClose }: OpenProjectDialogProps) {
 
   let content: ReactNode
   if (!token) {
-    content = <p role='alert' className='open-dialog-message'>Please sign in to open your projects.</p>
+    content = <p role='alert' className='dialog-message'>Please sign in to open your projects.</p>
   } else if (!current) {
-    content = <p className='open-dialog-message'>Loading your projects...</p>
+    content = <p className='dialog-message'>Loading your projects...</p>
   } else if (current.status === 'error') {
-    content = (
-      <div>
-        <p role='alert' className='open-dialog-message'>Could not load your projects.</p>
-        <button type='button' className='action-btn' onClick={() => setAttempt((value) => value + 1)}>
-          Try again
-        </button>
-      </div>
-    )
+      content = (
+        <div>
+          <p role='alert' className='dialog-message'>
+            Could not load your projects.
+          </p>
+          <button
+            type='button'
+            className='dialog-btn dialog-btn--secondary'
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      );
   } else if (current.projects.length === 0) {
-    content = <p className='open-dialog-message'>No saved projects yet.</p>
+    content = <p className='dialog-message'>No saved projects yet.</p>
   } else {
     content = (
       <ul className='dialog-project-list'>
