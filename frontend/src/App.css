@@ -1,0 +1,43 @@
+:root {
+  --bg-app: #ffffff;
+  --bg-panel: #f8fafc;
+  --bg-border: #e2e8f0;
+  --accent-blue: #0369a1;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --radius-md: 8px;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-app);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
+}
+
+.cad-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: Inter, system-ui, Arial, sans-serif;
+  color: #011627;
+}
+
+.cad-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
