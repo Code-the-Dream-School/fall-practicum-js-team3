@@ -1,0 +1,223 @@
+.cad-header {
+  min-height: 68px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  flex-shrink: 0;
+  gap: 16px;
+  padding: 8px 32px;
+  background-color: #fff1bb;
+  border-bottom: 1px solid #f0e3a8;
+  box-sizing: border-box;
+  font-family: Inter, system-ui, Arial, sans-serif;
+  color: #011627;
+}
+
+.cad-header .header-left-zone {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cad-header .my-projects-link {
+  color: #067a8e;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cad-header .my-projects-link:hover {
+  text-decoration: underline;
+}
+
+.cad-header .header-vertical-divider {
+  width: 1px;
+  height: 28px;
+  background-color: #e5d59a;
+  flex-shrink: 0;
+}
+
+.cad-header .project-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cad-header .project-title {
+  font-weight: 600;
+  font-size: 16px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cad-header .header-center-zone {
+  display: flex;
+  grid-column: 2;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+}
+
+.cad-header .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cad-header .save-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cad-header .save-status.is-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  left: calc(100% + 20px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: #00802b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cad-header .save-status.is-unsaved {
+  color: #c1121f;
+}
+
+.cad-header .action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  padding: 6px 14px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease,
+              border-color 0.15s ease,
+              color 0.15s ease;
+}
+
+.cad-header .save-btn {
+  background-color: #e71d36;
+  color: #ffffff;
+}
+
+.cad-header .save-btn:hover {
+  background-color: #8f1024;
+}
+
+.cad-header .load-btn {
+  background-color: #ffffff;
+  border-color: #011627;
+  color: #011627;
+}
+
+.cad-header .load-btn:hover {
+  background-color: #011627;
+  color: #ffffff;
+}
+
+.cad-header .header-right-zone {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.cad-header .export-stl-btn {
+  background-color: #067a8e;
+  border-color: #067a8e;
+  color: #ffffff;
+}
+
+.cad-header .export-stl-btn:hover {
+  background-color: #034b59;
+  border-color: #034b59;
+}
+
+.cad-header .export-stl-btn:disabled {
+  background-color: #067a8e;
+  border-color: #067a8e;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cad-header button:focus-visible,
+.cad-header a:focus-visible {
+  outline: 3px solid #011627;
+  outline-offset: 3px;
+}
+
+
+@media (max-width: 480px) {
+  .cad-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .cad-header .header-left-zone {
+    gap: 8px;
+  }
+
+  .cad-header .header-actions {
+    gap: 8px;
+  }
+
+  .cad-header .action-btn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+
+  .cad-header .export-stl-btn {
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 950px) {
+  .cad-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 12px;
+  }
+
+  .cad-header .header-left-zone {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .cad-header .header-right-zone {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .cad-header .header-center-zone {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-bottom: 24px;
+  }
+
+  .cad-header .save-status.is-visible {
+    left: 50%;
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+}
+
