@@ -36,7 +36,7 @@ The API supports the following MVP features:
 
 ### 1.3 Error format
 
-All errors use the same JSON structure:
+Errors produced by the implemented routes use the same JSON structure:
 
 ```json
 {
@@ -49,6 +49,8 @@ All errors use the same JSON structure:
 
 - `code`: stable, machine-readable string. Clients should rely on it, not on `message`.
 - `message`: human-readable description. For validation errors it names the invalid field. It may change and must not be parsed.
+
+A request to a path that does not exist (for example `GET /api/unknown`) is not handled by these routes. It gets Express's default `404` response, which is an HTML page and not this JSON structure.
 
 ### 1.4 Common status codes
 
@@ -354,7 +356,7 @@ A project represents a saved 3D model and contains its shapes. A project is owne
 | `rotation` | Optional. `{ "x", "y", "z" }`, each a number from -100000 to 100000, in radians. |
 | `scale` | One number greater than 0 and at most 1000 |
 
-Fields that are not listed are rejected. A block may omit `rotation` for compatibility with older clients; the backend stores and returns an omitted rotation as `{ "x": 0, "y": 0, "z": 0 }`.
+Inside `design` and inside each block, fields that are not listed are rejected. Extra fields at the top level of the request body (such as `owner`) are not rejected: they are ignored and never saved. A block may omit `rotation` for compatibility with older clients; the backend stores and returns an omitted rotation as `{ "x": 0, "y": 0, "z": 0 }`.
 
 **Example successful response — `201 Created`:**
 
@@ -603,7 +605,7 @@ The API accepts only the types below, which match the shapes in the editor sideb
 | `pyramid` | Pyramid |
 | `torus` | Torus |
 
-Any other `type`, and any field that is not listed above, is rejected with `400 VALIDATION_ERROR`.
+Any other `type`, and any field inside a block that is not listed above, is rejected with `400 VALIDATION_ERROR`.
 
 ## 5. Saving and Loading Projects
 
