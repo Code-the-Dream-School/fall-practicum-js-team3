@@ -84,6 +84,9 @@ project-root/
 │
 ├── backend/
 │   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── errors/
 │   │   ├── routes/
 │   │   ├── middleware/
 │   │   ├── models/
