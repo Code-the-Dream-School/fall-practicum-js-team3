@@ -2,35 +2,36 @@
 
 **API Style:** REST  
 **Base Path:** `/api`  
-**Data Format:** JSON, except file exports  
-**Document Status:** Initial draft 
+**Data Format:** JSON  
+**Document Status:** Updated to match the implemented backend (December 2026)
 
 ## 1. Overview
 
 BlockCAD is a 3D modeling application that allows users to create 3D shapes, modify their geometry and appearance, save and load projects, search projects, and export models to STL format.
 
-This document defines the proposed API contract for the BlockCAD Minimum Viable Product (MVP). It describes the planned endpoints, authentication requirements, request and response formats, validation rules, and expected HTTP status codes.
+This document describes the API implemented by the BlockCAD backend. It covers the endpoints, authentication requirements, request and response formats, validation rules and HTTP status codes.
 
 ### 1.1 MVP Scope
 
-The API will support the following MVP features:
+The API supports the following MVP features:
+
 | MVP feature | Main endpoints | Section |
 | :--- | :--- | :---: |
-| User registration, login and logout | `/auth/*` | 2 |
-| Adding basic 3D shapes to a project | `POST /projects/:projectId/shapes` |4 |
-| Moving, rotating, and resizing shapes | `PATCH /shapes/:shapeId` | 4 |
-| Changing shape colors | `PATCH /shapes/:shapeId` | 4 |
-| Saving and loading projects | `/projects`, `PUT /projects/:projectId/shapes` | 3,5 |
-| Searching saved projects | `GET /projects?search=` | 3.2 |
-| Exporting projects to STL | `GET /projects/:projectId/export` | 6 |
+| User registration, login and logout | `/api/auth/*` | 2 |
+| Adding basic 3D shapes to a project | Shapes are saved as `design.blocks` inside `POST /api/projects` | 3.1 |
+| Moving, rotating, and resizing shapes | `PUT /api/projects/:id` | 3.4 |
+| Changing shape colors | `PUT /api/projects/:id` | 3.4 |
+| Saving and loading projects | `POST /api/projects`, `PUT /api/projects/:id`, `GET /api/projects/:id` | 3.1, 3.3, 3.4 |
+| Searching saved projects | `GET /api/projects?search=` | 3.2 |
+| Exporting projects to STL | Done in the browser, with no API endpoint | 6 |
+| Deleting a project | `DELETE /api/projects/:projectId` | 3.5 |
 
 ### 1.2 General conventions
 
 - Endpoints use the `/api` base path.
-- JSON is used for request and response bodies unless otherwise specified.
-- Protected endpoints require authentication.
+- JSON is used for request and response bodies.
+- Protected endpoints require the header `Authorization: Bearer <token>` (see section 2).
 - The examples use illustrative IDs and timestamps.
-- The final documentation must reflect the actual response fields and status codes returned by the backend.
 - Each endpoint documents its purpose, authentication requirements, request format, successful response, and expected errors.
 
 ### 1.3 Error format
@@ -41,7 +42,7 @@ All errors use the same JSON structure:
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "The request contains invalid geometry."
+    "message": "name must be 1 to 100 characters."
   }
 }
 ```
@@ -54,56 +55,76 @@ All errors use the same JSON structure:
 | Status | Meaning |
 | :--- | :--- |
 | 200 OK | Request succeeded and a body is returned |
-| 201 Created | Resource created; the `Location` header holds its URL |
+| 201 Created | Resource created |
 | 204 No Content | Request succeeded without a body |
-| 400 Bad Request | Malformed JSON or missing body |
+| 400 Bad Request | Malformed JSON, or an invalid project name, design, ID or search value |
 | 401 Unauthorized | Authentication is missing, expired or invalid |
-| 403 Forbidden | Request refused, for example a missing CSRF header |
 | 404 Not Found | Resource does not exist or is not visible to the user |
 | 409 Conflict | The request conflicts with the current state |
-| 413 Payload Too Large | Request body exceeds 1 MB |
-| 415 Unsupported Media Type | `Content-Type` is not `application/json` |
-| 422 Unprocessable Entity | Well-formed JSON that fails validation rules |
-| 429 Too Many Requests | Rate limit exceeded; see the `Retry-After` header |
+| 413 Payload Too Large | Request body exceeds the limit (1 MB for `/api/projects`, 10 KB for `/api/auth`) |
+| 422 Unprocessable Entity | Login or registration fields fail validation |
+| 429 Too Many Requests | Rate limit exceeded |
 | 500 Internal Server Error | Unexpected server error |
 
 ### 1.5 Error codes
 
 | Code | Status | Description |
 | :--- | :---: | :--- |
-| `INVALID_REQUEST` | 400 | Malformed JSON or missing body |
-| `UNAUTHENTICATED` | 401 | No valid session |
+| `INVALID_REQUEST` | 400 | Malformed JSON, or an empty body on `POST /api/auth/register` |
+| `UNAUTHENTICATED` | 401 | Token is missing, invalid or expired |
 | `INVALID_CREDENTIALS` | 401 | Email or password is incorrect |
-| `FORBIDDEN` | 403 | Request refused, for example a missing CSRF header |
-| `NOT_FOUND` | 404 | Resource not found or not visible to the user |
 | `PROJECT_NOT_FOUND` | 404 | The project does not exist or belongs to another user |
 | `EMAIL_ALREADY_REGISTERED` | 409 | Email is already in use |
 | `USERNAME_ALREADY_TAKEN` | 409 | Name is already in use |
-| `SHAPE_LIMIT_REACHED` | 409 | The project already holds the maximum number of shapes (500) |
-| `PAYLOAD_TOO_LARGE` | 413 | Request body exceeds 1 MB |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | `Content-Type` is not `application/json` |
-| `VALIDATION_ERROR` | 422 | One or more fields failed validation |
-| `NOT_EXPORTABLE` | 422 | The project cannot be exported (see section 6) |
-| `RATE_LIMITED` | 429 | Too many attempts |
+| `SHAPE_LIMIT_REACHED` | 409 | The design has more than 500 blocks |
+| `PAYLOAD_TOO_LARGE` | 413 | Request body exceeds the limit (1 MB for `/api/projects`, 10 KB for `/api/auth`) |
+| `VALIDATION_ERROR` | 400 or 422 | 400 for an invalid project name, design, ID or search value; 422 for invalid login or registration fields |
+| `RATE_LIMITED` | 429 | Too many requests |
 | `INTERNAL_ERROR` | 500 | Unexpected error |
 
 ### 1.6 Pagination and sorting
 
-Collection endpoints that can grow large (`GET /projects`) accept these query parameters. Shape lists are not paginated, because a project holds at most 500 shapes.
+`GET /api/projects` returns at most 20 projects, sorted by the most recently updated first. The only query parameter it accepts is `search` (see section 3.2). The `limit`, `offset` and `sort` parameters are not read from the request, so these values are always used:
 
-| Parameter | Type | Default | Rules |
-| :--- | :--- | :--- | :--- |
-| `limit` | integer | 20 | 1–100 |
-| `offset` | integer | 0 | 0 or greater |
-| `sort` | string | `-updatedAt` | `name`, `createdAt` or `updatedAt`; a leading `-` means descending |
+| Setting | Value |
+| :--- | :--- |
+| `limit` | 20 |
+| `offset` | 0 |
+| `sort` | `-updatedAt` (newest changes first) |
 
-Paginated responses include a `pagination` object, for example `{ "total": 42, "limit": 20, "offset": 0 }`. Invalid values return `422 VALIDATION_ERROR`.
+The response includes a `pagination` object, for example `{ "total": 42, "limit": 20, "offset": 0 }`. `total` is the number of matching projects, so it can be larger than the 20 projects returned.
+
+### 1.7 Utility endpoints
+
+Two public endpoints need no token:
+
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| GET | `/api/health` | Health check. It shows that the server is running. |
+| GET | `/api/hello` | Simple test endpoint. It is not used by the current frontend. |
+
+**Example response for `GET /api/health` — `200 OK`:**
+
+```json
+{
+  "success": true,
+  "message": "Server is running"
+}
+```
+
+**Example response for `GET /api/hello` — `200 OK`:**
+
+```json
+{
+  "message": "Hello World"
+}
+```
 
 ## 2. Authentication
 
 Authentication allows users to register, log in, log out, and retrieve their current account information.
 
-**Authentication mechanism:** The final implementation must specify whether authentication uses secure cookies or bearer tokens and document how the frontend sends credentials.
+**Authentication mechanism:** Bearer token (JWT). `POST /api/auth/login` returns an access token. Send it in the `Authorization: Bearer <token>` header on every protected request. The token is valid for 15 minutes, and there is no refresh token.
 
 | Method | Endpoint | Purpose | Authentication |
 |---|---|---|---|
@@ -111,8 +132,6 @@ Authentication allows users to register, log in, log out, and retrieve their cur
 | POST | `/api/auth/login` | Log in a user | No |
 | POST | `/api/auth/logout` | Log out the current user | Yes |
 | GET | `/api/auth/user` | Get current user information | Yes |
-
-These routes are proposed and must be checked against the actual implementation.
 
 ### 2.1 Register a User
 
@@ -128,7 +147,7 @@ These routes are proposed and must be checked against the actual implementation.
 | :--- | :--- | :---: | :--- |
 | `name` | string | Yes | 1–50 characters after trimming |
 | `email` | string | Yes | Valid email, maximum 254 characters |
-| `password` | string | Yes | 8–128 characters |
+| `password` | string | Yes | 8–128 characters, and at most 72 bytes |
 
 ```json
 {
@@ -156,29 +175,23 @@ These routes are proposed and must be checked against the actual implementation.
 | 409 | `EMAIL_ALREADY_REGISTERED` | Email is already in use |
 | 409 | `USERNAME_ALREADY_TAKEN` | Name is already in use |
 | 422 | `VALIDATION_ERROR` | A field is missing or breaks a rule above |
-| 429 | `RATE_LIMITED` | Too many registration attempts |
+| 429 | `RATE_LIMITED` | Too many requests |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
-
-- `400 Bad Request` — required fields are missing or invalid.
-- `409 Conflict` — the email address is already registered.
-- `500 Internal Server Error` — unexpected server error.
-
-The actual registration fields, validation rules, and response must be confirmed against the implementation.
 
 ### 2.2 Log In
 
 **Endpoint:** `POST /api/auth/login`
 
-**Purpose:** Authenticate a user and establish a session.
+**Purpose:** Authenticate a user and return an access token.
 
-**Authentication:** Not required before login. If the client already has a valid session, the old session is replaced by a new one.
+**Authentication:** Not required.
 
 **Request body:**
 
-| Field | Type | Required |
-| :--- | :--- | :---: |
-| `email` | string | Yes |
-| `password` | string | Yes |
+| Field | Type | Required | Rules |
+| :--- | :--- | :---: | :--- |
+| `email` | string | Yes | Valid email, maximum 254 characters |
+| `password` | string | Yes | Not empty, at most 72 bytes |
 
 ```json
 {
@@ -191,6 +204,7 @@ The actual registration fields, validation rules, and response must be confirmed
 
 ```json
 {
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
     "id": "user_123",
     "name": "Alex",
@@ -199,31 +213,27 @@ The actual registration fields, validation rules, and response must be confirmed
 }
 ```
 
-The example assumes authentication is established through a cookie or another session mechanism. If bearer tokens are used, the actual response must document the token fields.
+`token` is a JWT access token, valid for 15 minutes. Send it in the `Authorization: Bearer <token>` header. After it expires, the user must log in again.
 
 **Possible errors:**
 
 | Status | Code | Reason |
 | :---: | :--- | :--- |
-| 400 | `INVALID_REQUEST` | Body is missing or is not valid JSON |
-| 401 | `INVALID_CREDENTIALS` | Email or password is incorrect.|
-| 422 | `VALIDATION_ERROR` | `email` or `password` is missing or empty |
-| 429 | `RATE_LIMITED` | Too many failed attempts; use the `Retry-After` header |
+| 400 | `INVALID_REQUEST` | Body is not valid JSON |
+| 401 | `INVALID_CREDENTIALS` | Email or password is incorrect |
+| 422 | `VALIDATION_ERROR` | `email` or `password` is missing, empty or invalid |
+| 429 | `RATE_LIMITED` | Too many requests |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
-
-- `400 Bad Request` — invalid request fields.
-- `401 Unauthorized` — credentials are incorrect.
-- `500 Internal Server Error` — unexpected server error.
 
 ### 2.3 Log Out
 
 **Endpoint:** `POST /api/auth/logout`
 
-**Purpose:** End the current user's session.
+**Purpose:** Log out the current user. The server stores no session, so the client ends the session by deleting its token.
 
-**Authentication:** Required.
+**Authentication:** Required (`Authorization: Bearer <token>`).
 
-**Request:** No body required in this proposed design.
+**Request body:** None.
 
 **Example successful response — `204 No Content`:**
 
@@ -231,26 +241,27 @@ No response body.
 
 **Possible errors:**
 
-- `401 Unauthorized` — authentication is missing or invalid.
-- `500 Internal Server Error` — unexpected server error.
+| Status | Code | Reason |
+| :---: | :--- | :--- |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired |
+| 429 | `RATE_LIMITED` | Too many requests |
 
-The response status and session-clearing behavior must match the implemented authentication mechanism.
+The server does not cancel the token. A token that was already issued stays valid until it expires (15 minutes after login), so the client must delete it after logout.
 
 ### 2.4 Get Current User
 
 **Endpoint:** `GET /api/auth/user`
 
-**Purpose:** Retrieve information about the authenticated user. The frontend can call this on page load to check whether a session is still valid.
+**Purpose:** Retrieve information about the authenticated user. The frontend calls this after a page reload to restore the logged-in user from the saved token.
 
-**Authentication:** Required.
+**Authentication:** Required (`Authorization: Bearer <token>`).
 
 **Example request:**
 
 ```http
 GET /api/auth/user
+Authorization: Bearer <token>
 ```
-
-Credentials must be sent using the authentication mechanism selected.
 
 **Example successful response — `200 OK`:**
 
@@ -264,12 +275,15 @@ Credentials must be sent using the authentication mechanism selected.
 
 **Possible errors:**
 
-- `401 Unauthorized` — authentication is missing or invalid.
-- `500 Internal Server Error` — unexpected server error.
+| Status | Code | Reason |
+| :---: | :--- | :--- |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired, or the user no longer exists |
+| 429 | `RATE_LIMITED` | Too many requests |
+| 500 | `INTERNAL_ERROR` | Unexpected server error |
 
 ## 3. Projects
 
-A project represents a saved 3D model and contains its shapes. A project is owned by one user. It contains a collection of shapes (section 4). All project endpoints require authentication, and a user can only reach their own projects.
+A project represents a saved 3D model and contains its shapes. A project is owned by one user. Its shapes are stored inside the project, in the saved design (`design.blocks`). All project endpoints require authentication, and a user can only reach their own projects.
 
 ### Project endpoints
 
@@ -281,17 +295,15 @@ A project represents a saved 3D model and contains its shapes. A project is owne
 | PUT | `/api/projects/:id` | Update a project's name and design | Required |
 | DELETE | `/api/projects/:projectId` | Delete a project | Required |
 
-These endpoints are proposed and must be verified against the backend.
-
 ### Project object
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `id` | string | Unique project ID |
+| `id` | string | Unique project ID (24-character hexadecimal string) |
 | `name` | string | 1–100 characters after trimming |
 | `createdAt` | string | Creation time (ISO 8601, UTC) |
-| `updatedAt` | string | Last change to the project or any of its shapes |
-| `shapes` | array | Shape objects. Returned only by the retrieve endpoint. |
+| `updatedAt` | string | Last time the project was saved (ISO 8601, UTC) |
+| `design` | object | The saved design: `version` and `blocks`. Returned only by the retrieve and update endpoints. |
 
 ### 3.1 Create a Project
 
@@ -299,43 +311,75 @@ These endpoints are proposed and must be verified against the backend.
 
 **Purpose:** Create and save a new project.
 
-**Authentication:** Required.
+**Authentication:** Required (`Authorization: Bearer <token>`). The project belongs to the user in the token. The owner cannot be set in the request body.
 
 **Request body:**
+
+| Field | Type | Required | Rules |
+| :--- | :--- | :---: | :--- |
+| `name` | string | Yes | 1–100 characters after trimming |
+| `design` | object | Yes | The saved scene: `version` and `blocks` (see below) |
 
 ```json
 {
   "name": "First Model",
-  "design": { "version": 1, "blocks": [] }
+  "design": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": 1,
+        "type": "sphere",
+        "color": "#FF0000",
+        "position": { "x": 0, "y": 0, "z": 0 },
+        "rotation": { "x": 0, "y": 0, "z": 0 },
+        "scale": 1
+      }
+    ]
+  }
 }
 ```
 
-`design` is the frontend's current scene (`toJSON()` of the design store).
+`design` is the frontend's current scene (`toJSON()` of the design store). A new project can start with an empty canvas: `{ "version": 1, "blocks": [] }`.
 
-Each block may omit `rotation` for compatibility with older clients; the backend
-stores and returns an omitted rotation as `{ "x": 0, "y": 0, "z": 0 }`.
-Provided rotation vectors are preserved, including when older projects are
-retrieved.
+**Design rules:**
+
+| Field | Rules |
+| :--- | :--- |
+| `version` | Must be `1` |
+| `blocks` | An array of at most 500 blocks |
+| `id` | Positive whole number, unique within the design |
+| `type` | One of `cube`, `sphere`, `cylinder`, `cone`, `pyramid`, `torus` |
+| `color` | Hex color in the form `#RRGGBB` |
+| `position` | `{ "x", "y", "z" }`, each a number from -100000 to 100000. `y` must not be below 0. |
+| `rotation` | Optional. `{ "x", "y", "z" }`, each a number from -100000 to 100000, in radians. |
+| `scale` | One number greater than 0 and at most 1000 |
+
+Fields that are not listed are rejected. A block may omit `rotation` for compatibility with older clients; the backend stores and returns an omitted rotation as `{ "x": 0, "y": 0, "z": 0 }`.
 
 **Example successful response — `201 Created`:**
 
 ```json
 {
-  "id": "project_123",
+  "id": "665f1a2b3c4d5e6f78901234",
   "name": "First Model",
-  "createdAt": "2026-10-12T18:00:00Z",
-  "updatedAt": "2026-10-12T18:00:00Z"
+  "createdAt": "2026-11-11T12:00:00.000Z",
+  "updatedAt": "2026-11-11T12:00:00.000Z"
 }
 ```
 
+The response does not include the design. Use section 3.3 to load it.
+
 **Possible errors:**
 
-- `400 Bad Request` — project name is missing or invalid.
-- `401 Unauthorized` — authentication is missing or invalid.
-- `422 VALIDATION_ERROR - name is missing, empty or longer than 100 characters
-- `500 Internal Server Error` — unexpected server error.
-
-The project must be associated with the authenticated user on the server.
+| Status | Code | Reason |
+| :---: | :--- | :--- |
+| 400 | `INVALID_REQUEST` | Body is not valid JSON |
+| 400 | `VALIDATION_ERROR` | `name` is missing, empty or longer than 100 characters, or `design` is invalid (the message names the field) |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired |
+| 409 | `SHAPE_LIMIT_REACHED` | The design has more than 500 blocks |
+| 413 | `PAYLOAD_TOO_LARGE` | Request body exceeds 1 MB |
+| 429 | `RATE_LIMITED` | Too many requests |
+| 500 | `INTERNAL_ERROR` | Unexpected server error |
 
 ### 3.2 List Projects and Search
 
@@ -343,11 +387,11 @@ The project must be associated with the authenticated user on the server.
 
 **Purpose:** Retrieve the authenticated user's projects, optionally filtered by name.
 
-**Authentication:** Required.
+**Authentication:** Required (`Authorization: Bearer <token>`).
 
 **Query parameters:**
 
-- `search` (optional string) — filters projects by name.
+- `search` (optional string) — keeps only the projects whose name contains the text. The match ignores upper and lower case.
 - If omitted, the endpoint returns the user's projects without a search filter.
 
 **Example request — list all projects:**
@@ -368,21 +412,26 @@ GET /api/projects?search=First
 {
   "projects": [
     {
-      "id": "project_123",
+      "id": "665f1a2b3c4d5e6f78901234",
       "name": "First Model",
-      "createdAt": "2026-10-12T18:00:00Z",
-      "updatedAt": "2026-10-12T18:00:00Z"
+      "createdAt": "2026-10-12T18:00:00.000Z",
+      "updatedAt": "2026-10-12T18:00:00.000Z"
     }
-  ]
+  ],
+  "pagination": { "total": 1, "limit": 20, "offset": 0 }
 }
 ```
 
+The list does not include the design. Use section 3.3 to load a project. Projects are sorted by the most recently updated first, and at most 20 are returned (see section 1.6).
+
 **Possible errors:**
 
-- `401 Unauthorized` — authentication is missing or invalid.
-- `500 Internal Server Error` — unexpected server error.
-
-The example response is illustrative. The actual response structure and search behavior should be discussed.
+| Status | Code | Reason |
+| :---: | :--- | :--- |
+| 400 | `VALIDATION_ERROR` | `search` is not a single text value |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired |
+| 429 | `RATE_LIMITED` | Too many requests |
+| 500 | `INTERNAL_ERROR` | Unexpected server error |
 
 ### 3.3 Retrieve a Project
 
@@ -390,8 +439,7 @@ The example response is illustrative. The actual response structure and search b
 
 **Purpose:** Load one saved project, including its complete design, into the editor.
 
-**Authentication:** Required. The owner is taken from the verified JWT subject; clients
-cannot choose or override the owner.
+**Authentication:** Required (`Authorization: Bearer <token>`). The owner is taken from the verified token; clients cannot choose or override the owner.
 
 **Path parameters:**
 
@@ -436,8 +484,9 @@ format accepted by the project design validator. The owner field is never return
 | Status | Code | Reason |
 | :---: | :--- | :--- |
 | 400 | `VALIDATION_ERROR` | `id` is not a valid MongoDB ObjectId |
-| 401 | `UNAUTHENTICATED` | Authentication is missing or invalid |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired |
 | 404 | `PROJECT_NOT_FOUND` | The project does not exist or belongs to another user |
+| 429 | `RATE_LIMITED` | Too many requests |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 
 Missing projects and projects owned by other users return the same `404` response so
@@ -485,7 +534,7 @@ the endpoint does not disclose whether another user's project exists.
 | :---: | :--- | :--- |
 | 400 | `INVALID_REQUEST` | Body is not valid JSON |
 | 400 | `VALIDATION_ERROR` | `id` is not a valid ObjectId, or `name` or `design` is missing or invalid (the message names the field) |
-| 401 | `UNAUTHENTICATED` | Authentication is missing or invalid |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired |
 | 404 | `PROJECT_NOT_FOUND` | The project does not exist or belongs to another user |
 | 409 | `SHAPE_LIMIT_REACHED` | The design has more than 500 blocks |
 | 413 | `PAYLOAD_TOO_LARGE` | Request body exceeds 1 MB |
@@ -494,497 +543,124 @@ the endpoint does not disclose whether another user's project exists.
 
 Missing projects and projects owned by other users return the same `404`, so the endpoint does not reveal whether another user's project exists.
 
-
 ### 3.5 Delete a Project
 
 **Endpoint:** `DELETE /api/projects/:projectId`
 
-**Purpose:** Delete a project and its associated data.
+**Purpose:** Delete a project and its saved design.
 
-**Authentication:** Required.
+**Authentication:** Required (`Authorization: Bearer <token>`).
 
 **Path parameters:**
 
-- `projectId` — ID of the project to delete.
+- `projectId` — ID of the project to delete (24-character hexadecimal string).
 
 **Example request:**
 
 ```http
-DELETE /api/projects/project_123
+DELETE /api/projects/665f1a2b3c4d5e6f78901234
+Authorization: Bearer <token>
 ```
 
 **Example successful response — `204 No Content`:**
 
 No response body.
-
-**Possible errors:**
-
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the project does not exist or is not accessible to the user.
-- `500 Internal Server Error` — unexpected server error.
-
-The backend must define whether deleting a project also deletes its shapes and any related files.
-
-## 4. Shapes and Geometry
-
-Every shape belongs to one project. All shapes share the same properties, and the geometry object changes with the shape type. All shape endpoints require authentication and check that the parent project belongs to the user.
-
-### Shape object
-
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `id` | string | Unique shape ID (read-only) |
-| `projectId` | string | Parent project ID (read-only) |
-| `name` | string | 1–100 characters. Defaults to the type name, for example `Sphere`. |
-| `geometry` | object | Shape type and its parameters (see Geometry types below) |
-| `color` | string | Hex color `#RRGGBB`. Stored in uppercase. Default `#CCCCCC`. |
-| `position` | number[3] | `[x, y, z]` in scene units. Default `[0, 0, 0]`. |
-| `rotation` | number[3] | `[x, y, z]` in degrees, applied in X, Y, Z order. Default `[0, 0, 0]`. |
-| `scale` | number[3] | `[x, y, z]` factors, each greater than 0 and at most 1000. Default `[1, 1, 1]`. |
-
-### Common properties include:
-
-- `name` — shape name.
-- `geometry` — shape type and geometry-specific parameters.
-- `color` — color value, such as a hexadecimal color.
-- `position` — `[x, y, z]` coordinates.
-- `rotation` — rotation values for the three axes.
-- `scale` — scale values for the three axes.
-
-### Geometry types
-
-The API accepts only the types below. Each type is generated from parameters by the 3D engine. Custom meshes with raw vertices and faces are not part of the MVP.
-
-| `type` | Parameters | Limits |
-| :--- | :--- | :--- |
-| `box` | `width`, `height`, `depth` | Each greater than 0 and at most 1000 |
-| `sphere` | `radius`, `segments`, `rings` | `radius` greater than 0 and at most 1000; `segments` integer 3–64; `rings` integer 2–64 |
-| `cylinder` | `radius`, `height`, `segments` | `radius` and `height` greater than 0 and at most 1000; `segments` integer 3–64 |
-| `cone` | `radius`, `height`, `segments` | `radius` and `height` greater than 0 and at most 1000; `segments` integer 3–64 |
-
-For example, a procedural sphere can store its radius and segment counts, while a custom mesh can store vertices and faces. These different geometry structures can be stored in the same shape record, provided the backend validates them according to their type.
-
-### Shape endpoints
-
-| Method | Endpoint | Purpose | Authentication |
-|---|---|---|---|
-| POST | `/api/projects/:projectId/shapes` | Create a shape in a project | Required |
-| GET | `/api/projects/:projectId/shapes` | List a project's shapes | Required |
-| GET | `/api/shapes/:shapeId` | Retrieve a specific shape | Required |
-| PATCH | `/api/shapes/:shapeId` | Update a shape | Required |
-| DELETE | `/api/shapes/:shapeId` | Delete a shape | Required |
-
-
-### 4.1 Create a Shape
-
-**Endpoint:** `POST /api/projects/:projectId/shapes`
-
-**Purpose:** Add a shape to an existing project.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `projectId` — ID of the project receiving the shape.
-
-**Request body:**
-
-```json
-{
-  "name": "Custom Sphere",
-  "geometry": {
-    "type": "sphere",
-    "radius": 1,
-    "segments": 16,
-    "rings": 8
-  },
-  "color": "#FF0000",
-  "position": [0, 0, 0],
-  "rotation": [0, 0, 0],
-  "scale": [1, 1, 1]
-}
-```
-
-This example defines a red sphere with a radius of 1 at the origin. The 3D engine generates the sphere geometry from its parameters.
-
-**Example successful response — `201 Created`:**
-
-```json
-{
-  "id": "shape_456",
-  "projectId": "project_123",
-  "name": "Custom Sphere",
-  "geometry": {
-    "type": "sphere",
-    "radius": 1,
-    "segments": 16,
-    "rings": 8
-  },
-  "color": "#FF0000",
-  "position": [0, 0, 0],
-  "rotation": [0, 0, 0],
-  "scale": [1, 1, 1]
-}
-```
-
-**Possible errors:**
-
-- `400 Bad Request` — required fields are missing or geometry is invalid.
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the project does not exist or is not accessible to the user.
-- `413 Payload Too Large` — geometry exceeds the allowed size.
-- `500 Internal Server Error` — unexpected server error.
-
-### 4.2 List Shapes
-
-**Endpoint:** `GET /api/projects/:projectId/shapes`
-
-**Purpose:** Retrieve all shapes belonging to a project.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `projectId` — ID of the project.
-
-**Example request:**
-
-```http
-GET /api/projects/project_123/shapes
-```
-
-**Example successful response — `200 OK`:**
-
-```json
-{
-  "shapes": [
-    {
-      "id": "shape_456",
-      "projectId": "project_123",
-      "name": "Custom Sphere",
-      "geometry": {
-        "type": "sphere",
-        "radius": 1,
-        "segments": 16,
-        "rings": 8
-      },
-      "color": "#FF0000",
-      "position": [0, 0, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1]
-    }
-  ]
-}
-```
-
-**Possible errors:**
-
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the project does not exist or is not accessible to the user.
-- `500 Internal Server Error` — unexpected server error.
-
-### 4.3 Retrieve a Shape
-
-**Endpoint:** `GET /api/shapes/:shapeId`
-
-**Purpose:** Retrieve one shape by its ID.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `shapeId` — ID of the shape.
-
-**Example request:**
-
-```http
-GET /api/shapes/shape_456
-```
-
-**Example successful response — `200 OK`:**
-
-```json
-{
-  "id": "shape_456",
-  "projectId": "project_123",
-  "name": "Custom Sphere",
-  "geometry": {
-    "type": "sphere",
-    "radius": 1,
-    "segments": 16,
-    "rings": 8
-  },
-  "color": "#FF0000",
-  "position": [0, 0, 0],
-  "rotation": [0, 0, 0],
-  "scale": [1, 1, 1]
-}
-```
-
-**Possible errors:**
-
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the shape does not exist or its project is not accessible to the user.
-- `500 Internal Server Error` — unexpected server error.
-
-### 4.4 Update a Shape
-
-**Endpoint:** `PATCH /api/shapes/:shapeId`
-
-**Purpose:** Update a shape's geometry or properties.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `shapeId` — ID of the shape to update.
-
-**Request body:**
-
-```json
-{
-  "color": "#0000FF",
-  "position": [2, 0, 0]
-}
-```
-
-Only the supplied fields are updated. The example changes the shape's color to blue and moves it along the X axis.
-
-**Example successful response — `200 OK`:**
-
-```json
-{
-  "id": "shape_456",
-  "projectId": "project_123",
-  "name": "Custom Sphere",
-  "geometry": {
-    "type": "sphere",
-    "radius": 1,
-    "segments": 16,
-    "rings": 8
-  },
-  "color": "#0000FF",
-  "position": [2, 0, 0],
-  "rotation": [0, 0, 0],
-  "scale": [1, 1, 1]
-}
-```
-
-**Possible errors:**
-
-- `400 Bad Request` — invalid property values or geometry.
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the shape does not exist or its project is not accessible to the user.
-- `413 Payload Too Large` — updated geometry exceeds the allowed size.
-- `500 Internal Server Error` — unexpected server error.
-
-### 4.5 Delete a Shape
-
-**Endpoint:** `DELETE /api/shapes/:shapeId`
-
-**Purpose:** Delete a shape from its project.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `shapeId` — ID of the shape to delete.
-
-**Example request:**
-
-```http
-DELETE /api/shapes/shape_456
-```
-
-**Example successful response — `204 No Content`:**
-
-No response body.
-
-**Possible errors:**
-
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the shape does not exist or its project is not accessible to the user.
-- `500 Internal Server Error` — unexpected server error.
-
-## 5. Saving and Loading Projects
-
-A project is stored as a project record plus its shapes. The frontend can save in two ways.
-
-| Use | How | Endpoints |
-| :--- | :--- | :--- |
-| Autosave after each edit (move, rotate, resize, recolor) | One small request per change | `POST`, `PATCH` and `DELETE` on shapes (see Shapes and Geometry) |
-| Explicit Save button | One request that stores the whole model | `PUT /api/projects/:projectId/shapes` (5.1) |
-| Load | One request that returns the project and all its shapes | `GET /api/projects/:projectId` (5.2) |
-
-Every change to a shape updates the project's `updatedAt`. When two browser tabs edit the same project, the last write wins in the MVP.
-
-### 5.1 Replace All Shapes of a Project
-
-**Endpoint:** `PUT /api/projects/:projectId/shapes`
-
-**Purpose:** Store the complete model in one atomic operation: either every change is applied or none.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `projectId` — ID of the project to save.
-
-**Request body:**
-
-```json
-{
-  "shapes": [
-    {
-      "id": "shape_456",
-      "geometry": { "type": "sphere", "radius": 1, "segments": 16, "rings": 8 },
-      "color": "#0000FF",
-      "position": [2, 0, 0]
-    },
-    {
-      "geometry": { "type": "box", "width": 2, "height": 1, "depth": 1 },
-      "color": "#00AA00"
-    }
-  ]
-}
-```
-
-**How the shapes are saved:**
-
-- A shape with the `id` of an existing shape in this project is updated.
-- A shape without an `id` is created.
-- An existing shape that is missing from the request is deleted.
-- Each shape in the request is treated as a complete shape. Properties that are left out take their default values, not their previous values.
-- Shapes are returned in the order they were sent.
-- A project can hold at most 500 shapes.
-
-**Example successful response — 200 OK:**
-
-```json
-{
-  "updatedAt": "2026-10-12T18:45:00Z",
-  "shapes": [
-    {
-      "id": "shape_456",
-      "projectId": "project_123",
-      "name": "Sphere",
-      "geometry": { "type": "sphere", "radius": 1, "segments": 16, "rings": 8 },
-      "color": "#0000FF",
-      "position": [2, 0, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1]
-    },
-    {
-      "id": "shape_789",
-      "projectId": "project_123",
-      "name": "Box",
-      "geometry": { "type": "box", "width": 2, "height": 1, "depth": 1 },
-      "color": "#00AA00",
-      "position": [0, 0, 0],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1]
-    }
-  ]
-}
-```
 
 **Possible errors:**
 
 | Status | Code | Reason |
 | :---: | :--- | :--- |
-| 400 | `INVALID_REQUEST` | Body is missing or is not valid JSON |
-| 401 | `UNAUTHENTICATED` | Authentication is missing or invalid |
-| 404 | `NOT_FOUND` | The project does not exist or is not accessible to the user, or a supplied shape `id` is not part of this project |
-| 409 | `SHAPE_LIMIT_REACHED` | The request contains more than 500 shapes |
-| 413 | `PAYLOAD_TOO_LARGE` | Request body exceeds 1 MB |
-| 422 | `VALIDATION_ERROR` | A shape is invalid. The message names the invalid field and its array position, for example `shapes[1].geometry.width`. |
+| 401 | `UNAUTHENTICATED` | Token is missing, invalid or expired |
+| 404 | `PROJECT_NOT_FOUND` | The project does not exist, belongs to another user, or the ID is not valid |
+| 429 | `RATE_LIMITED` | Too many requests |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
+
+## 4. Blocks and Shape Types
+
+A design is a list of blocks, and each block is one shape in the editor. Blocks are saved inside the project, in `design.blocks` (see sections 3.1 and 3.4). There are no separate shape endpoints.
+
+### Block object
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | integer | Positive whole number, unique within the design |
+| `type` | string | Shape type (see the table below) |
+| `color` | string | Hex color in the form `#RRGGBB` |
+| `position` | object | `{ "x", "y", "z" }`, each a number from -100000 to 100000. `y` must not be below 0. |
+| `rotation` | object | Optional. `{ "x", "y", "z" }`, each a number from -100000 to 100000, in radians. If omitted, it is stored as `{ "x": 0, "y": 0, "z": 0 }`. |
+| `scale` | number | One number greater than 0 and at most 1000. It sets the size of the block. |
+
+### Shape types
+
+The API accepts only the types below, which match the shapes in the editor sidebar. Each type has a fixed base shape, and its size is set with `scale`.
+
+| `type` | Editor shape |
+| :--- | :--- |
+| `cube` | Cube |
+| `sphere` | Sphere |
+| `cylinder` | Cylinder |
+| `cone` | Cone |
+| `pyramid` | Pyramid |
+| `torus` | Torus |
+
+Any other `type`, and any field that is not listed above, is rejected with `400 VALIDATION_ERROR`.
+
+## 5. Saving and Loading Projects
+
+A project is stored as one record: its name and its whole design. The editor saves with the Save button. There is no autosave.
+
+| Action | Endpoint | Section |
+| :--- | :--- | :---: |
+| Save a new project | `POST /api/projects` | 3.1 |
+| Save changes to an existing project | `PUT /api/projects/:id` | 3.4 |
+| Load a project | `GET /api/projects/:id` | 3.3 |
+| List and search projects | `GET /api/projects` | 3.2 |
+| Delete a project | `DELETE /api/projects/:projectId` | 3.5 |
+
+### 5.1 Saving a Project
+
+Every save sends the name and the complete design. The saved design is replaced as a whole, not merged. When the user saves a project for the first time, the editor calls `POST /api/projects`. After that, it calls `PUT /api/projects/:id` with the project's ID.
+
+If two browser tabs save the same project, the last save wins.
 
 ### 5.2 Loading a Project
 
-Loading needs no separate endpoint. `GET /api/v1/projects/:projectId` returns the project together with all its shapes, including each shape's geometry and properties, so the frontend can rebuild the whole model from one response. See the Projects section for the request and response format.
-
-Export uses the last saved state of a project, so the frontend must save the project before it requests an STL export.
-
-The proposed API saves a project record separately from its shapes. The frontend may therefore create a project first and then create, update, or delete its shapes through the shape endpoints.
-
-If the frontend instead saves the entire model in one request, a project-level save endpoint and its complete request and response format must be documented.
-
-Loading must return enough information for the frontend to reconstruct the project, including each shape's geometry and properties.
+Loading needs no separate endpoint. Retrieving a project (see section 3.3) returns the project together with its whole design (`design.blocks`), so the editor can rebuild the model from one response.
 
 ## 6. STL Export
 
-**Endpoint:** `POST /api/projects/:projectId/export`
+STL export is done in the browser by the frontend. The API has **no export endpoint**, and nothing is sent to the server when a user exports.
 
-**Purpose:**  Generates an STL file from the saved state of a project. Changes the user has not saved are not included, so the frontend must save before it exports. Export does not change any data, so it uses GET and a plain download link works with the session cookie.
-
-**Authentication:** Required.
-
-**Path parameters:**
-
-- `projectId` — ID of the project to export.
-
-**Request body:** No body is required in this proposed design.
-
-**Example request:**
-
-```http
-POST /api/projects/project_123/export
-```
-
-**Expected successful response:**
-
-The server returns the generated STL file for download. The final implementation must document:
-
-- The actual HTTP success status.
-- The response content type, typically `model/stl`.
-- The filename and `Content-Disposition` behavior.
-- Whether the file is returned directly or through a download URL.
-
-**Possible errors:**
-
-- `401 Unauthorized` — authentication is missing or invalid.
-- `404 Not Found` — the project does not exist or is not accessible to the user.
-- `400 Bad Request` — the project contains invalid or non-exportable geometry.
-- `500 Internal Server Error` — export fails unexpectedly.
-
-The export workflow, file format, and error behavior must be verified against the implementation.
+- The Export STL dialog asks for a file name.
+- The file is built from the blocks that are in the editor at that moment, including changes that have not been saved.
+- The file is a binary STL file (`model/stl`), created with the three.js STL exporter.
+- The file name is the name typed in the dialog. Spaces and characters that are not allowed in file names are replaced with `-`, and `.stl` is added. If the name is empty, the file is called `blockcad-model.stl`.
+- A design with no blocks cannot be exported.
+- The browser downloads the file.
 
 ## 7. Authorization and Validation
 
 ### Project access
 
-Under the MVP design, users may access and modify only their own projects.
+Users can access and change only their own projects.
 
-The backend must:
-
-1. Identify the authenticated user through the chosen authentication mechanism.
-2. Associate newly created projects with that user.
-3. Check project ownership before returning or modifying a project.
-4. Check access to the parent project before creating, retrieving, updating, or deleting a shape.
-5. Restrict search results to projects the user is authorized to access.
-6. Avoid relying on a user ID supplied by the frontend to determine access permissions.
-
-An inaccessible project or shape may return `404 Not Found` to avoid revealing whether another user's private resource exists. 
+1. The owner of a project is the user in the access token. The client cannot send or change the owner.
+2. A new project belongs to the user whose token is sent.
+3. Retrieve, update and delete work only for the owner's projects. A project that does not exist and a project owned by someone else return the same `404 PROJECT_NOT_FOUND`, so the API does not reveal that another user's project exists.
+4. Listing and searching return only the user's own projects.
 
 ### Input validation
 
-The backend should validate:
-
-- Required fields and data types.
-- Project names and other text fields.
-- Supported geometry types and their required parameters.
-- Sphere radius and segment counts when spheres are supported.
-- Vertex and face structure when custom meshes are supported.
-- Color values and position, rotation, and scale arrays.
-- Geometry size limits to prevent excessive resource use.
-
-Only geometry types supported by the implemented 3D engine should be accepted.
-
+- **Login and registration fields:** see sections 2.1 and 2.2. Invalid fields return `422 VALIDATION_ERROR`.
+- **Projects:** the name must be 1–100 characters, and the design must follow the rules in section 3.1 (at most 500 blocks). Invalid values return `400 VALIDATION_ERROR`, and a design with more than 500 blocks returns `409 SHAPE_LIMIT_REACHED`.
+- **Project ID:** must be a 24-character hexadecimal string. Retrieve and update return `400 VALIDATION_ERROR` for an invalid ID, and delete returns `404 PROJECT_NOT_FOUND`.
+- **Search:** `search` must be a single text value.
+- **Request size:** at most 1 MB for `/api/projects` and 10 KB for `/api/auth`. A larger body returns `413 PAYLOAD_TOO_LARGE`.
+- **Rate limit:** 100 requests per 15 minutes from the same client. Above that, the API returns `429 RATE_LIMITED`.
 
 ## 8. Future Features — Outside the MVP
 
-The following features are not part of the MVP API unless they are implemented and explicitly added to the current API reference.
+The following features are not part of the API unless they are implemented and explicitly added to this reference.
 
 | Feature | Proposed endpoint | Purpose |
 |---|---|---|
@@ -993,16 +669,12 @@ The following features are not part of the MVP API unless they are implemented a
 | Project sharing | `POST /api/projects/:projectId/shares` | Grant another user access to a project |
 | Project visibility | `PATCH /api/projects/:projectId/visibility` | Set project visibility to public or private |
 
-The 3D canvas is primarily a frontend feature and does not necessarily require its own endpoint. Geometry editing, saving, loading, and STL export are covered by the proposed MVP routes.
+The 3D canvas is a frontend feature and does not have its own endpoint. Saving and loading designs are covered by the project endpoints in section 3, and STL export is done in the frontend (section 6).
 
-## 9. Decisions to Confirm Before Finalizing
+## 9. Known Limitations
 
-1. **Implemented routes:** Verify all endpoint paths, HTTP methods, and authentication requirements against the backend.
-2. **Authentication:** Confirm cookie-based sessions or bearer tokens and document the exact frontend behavior.
-3. **Project saving:** Decide whether the frontend saves projects and shapes separately or submits the entire model through one project-level endpoint.
-4. **Geometry format:** Confirm supported shape types and their geometry fields, including whether custom vertices and faces are supported.
-5. **Response formats:** Confirm the exact fields, IDs, timestamps, and response wrappers returned by each endpoint.
-6. **Search scope:** Confirm whether search covers project names only and whether results are filtered by ownership.
-7. **STL export:** Confirm the file response format, filename, and whether export is synchronous or uses a background job.
-8. **Error behavior:** Verify status codes and response bodies for validation, authentication, authorization, and missing resources.
-
+1. **Project list:** `GET /api/projects` returns only the 20 most recently updated projects (see section 1.6). Older projects can still be found with `search`.
+2. **Access token:** a token is valid for 15 minutes and there is no refresh token, so the user must log in again after it expires. Logging out does not cancel a token that was already issued (see section 2.3).
+3. **Saving:** every save replaces the whole design, and the last save wins when two tabs save the same project (see section 5.1).
+4. **Project size:** a project holds at most 500 blocks, and a save request can be at most 1 MB.
+5. **STL export:** the export is done in the browser and uses the blocks that are in the editor, so there is no API endpoint for it (see section 6).
